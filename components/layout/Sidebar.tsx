@@ -17,6 +17,10 @@ import { useUserControllerFindOne } from "@/app/api/endpoints";
 import { NavItem } from "@/types/menu";
 import InstallButton from "@/components/ui/InstallButton";
 import { usePendingLeaveRequestCount } from "@/hooks/usePendingLeaveRequestCount";
+import {
+  getSubscriptionModules,
+  isNavItemAllowed,
+} from "@/utils/subscription-access";
 
 function SidebarHeader({ onNavigate }: { onNavigate?: () => void }) {
   return (
@@ -81,9 +85,17 @@ function SidebarMenu({
     user?.role?.permissions?.map((permission) => permission.key) ?? [];
 
   const pendingLeaveCount = usePendingLeaveRequestCount();
+  const isPlatformUser = !user?.school?.id;
+  const modules = getSubscriptionModules(user);
 
   const filteredMenuItems = menuItems
-    .filter((item) => permissionKeys.includes(item.permission))
+    .filter((item) =>
+      isNavItemAllowed(item, {
+        permissionKeys,
+        modules,
+        isPlatformUser,
+      }),
+    )
     .map((item) =>
       item.href === "/leave-requests" && pendingLeaveCount > 0
         ? { ...item, badge: pendingLeaveCount }
@@ -246,14 +258,26 @@ export default function Sidebar() {
       refetchOnMount: "always",
     },
   });
-  const user = userData?.data ?? storedUser;
+  const subscription =
+    userData?.data?.school?.subscription ??
+    storedUser?.school?.subscription ??
+    null;
+  const user = userData?.data
+    ? ({
+        ...userData.data,
+        school: { ...userData.data.school, subscription },
+      } as LoginResponseUserDto)
+    : storedUser;
   const isPermissionsLoading = !userId || isPending || isFetching;
 
   useEffect(() => {
     if (userData?.data) {
-      setValue("user", userData.data);
+      setValue("user", {
+        ...userData.data,
+        school: { ...userData.data.school, subscription },
+      });
     }
-  }, [setValue, userData]);
+  }, [setValue, userData, subscription]);
 
   const handleLogout = () => {
     Cookies.remove("accessToken", { path: "/" });

@@ -8,13 +8,17 @@ import ActionButtons from "@/components/shared/ActionButtons";
 import DeleteDialog from "@/components/shared/DeleteDialog";
 import ErrorDialog from "@/components/shared/ErrorDialog";
 import PageHeader from "@/components/shared/PageHeader";
+import SuccessDialog from "@/components/shared/SuccessDialog";
+import AssignSubscriptionDialog from "@/components/subscriptions/AssignSubscriptionDialog";
 import StatusBadge from "@/components/ui/StatusBadge";
 import Table from "@/components/ui/Table";
 import { useTable } from "@/hooks/useTable";
 import {
+  usePlansControllerLookup,
   useSchoolsControllerFindAll,
   useSchoolsControllerRemove,
 } from "@/app/api/endpoints";
+import { subscriptionStatusVariant } from "@/utils/subscription";
 import { exportCsv } from "@/utils/export-csv";
 import type { SchoolDto } from "@/app/api/schemas";
 import type {
@@ -23,7 +27,14 @@ import type {
   TableSearch,
 } from "@/types/table-toolbar";
 import { useRolePermission } from "@/hooks/useRolePermission";
-import { LuDownload, LuPlus } from "react-icons/lu";
+import {
+  LuDownload,
+  LuEye,
+  LuPackage,
+  LuPencil,
+  LuPlus,
+  LuTrash2,
+} from "react-icons/lu";
 import Button from "../ui/Button";
 import dayjs from "dayjs";
 import { DISPLAY_DATE } from "@/constants/date-formats";
@@ -31,13 +42,17 @@ import { DISPLAY_DATE } from "@/constants/date-formats";
 export default function SchoolsPage() {
   const router = useRouter();
   const [deletingSchool, setDeletingSchool] = useState<SchoolDto | null>(null);
+  const [assignSchool, setAssignSchool] = useState<SchoolDto | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isDeleteErrorOpen, setIsDeleteErrorOpen] = useState(false);
   const { mutateAsync: removeSchool, isPending: isDeleting } =
     useSchoolsControllerRemove();
+  const { data: plansResponse } = usePlansControllerLookup();
 
   const { canCreate, canDelete, canEdit, canView, showActions } =
     useRolePermission("schools");
+  const { canEdit: canAssignSubscription } = useRolePermission("subscriptions");
 
   const {
     page,
@@ -48,7 +63,7 @@ export default function SchoolsPage() {
     setPage,
     setSearch,
     setFilters,
-  } = useTable<{ status?: string }>({
+  } = useTable<{ status?: string; planId?: string }>({
     pageSize: 10,
     debounceMs: 400,
   });
@@ -60,6 +75,7 @@ export default function SchoolsPage() {
   } = useSchoolsControllerFindAll({
     searchKey: search,
     status: filters.status,
+    planId: filters.planId,
     limit: pageSize,
     offset,
   });
@@ -107,13 +123,6 @@ export default function SchoolsPage() {
         phone === null ? <span className="text-gray">—</span> : phone,
     },
     {
-      title: "Address",
-      dataIndex: "address",
-      key: "address",
-      render: (address: string | null) =>
-        address === null ? <span className="text-gray">—</span> : address,
-    },
-    {
       title: "Status",
       dataIndex: "isActive",
       key: "isActive",
@@ -122,6 +131,24 @@ export default function SchoolsPage() {
           {value ? "Active" : "Inactive"}
         </StatusBadge>
       ),
+    },
+    {
+      title: "Plan",
+      key: "plan",
+      width: 200,
+      render: (_, school) => {
+        const subscription = school.subscription ?? null;
+
+        return subscription ? (
+          <StatusBadge
+            variant={subscriptionStatusVariant(subscription.status)}
+          >
+            {subscription.planName}
+          </StatusBadge>
+        ) : (
+          <StatusBadge variant="neutral">No plan</StatusBadge>
+        );
+      },
     },
     {
       title: "Created At",
@@ -137,14 +164,46 @@ export default function SchoolsPage() {
       width: 160,
       render: (_, school) => (
         <ActionButtons
-          name={school.name}
-          showView={canView}
-          showEdit={canEdit}
-          showDelete={canDelete}
-          onView={() => {}}
-          onEdit={() => router.push(`/schools/edit/${school.id}`)}
-          onDelete={() => setDeletingSchool(school)}
-          deleteDisabled={isDeleting}
+          actions={[
+            ...(canView
+              ? [
+                  {
+                    label: `View ${school.name}`,
+                    icon: LuEye,
+                    onClick: () => {},
+                  },
+                ]
+              : []),
+            ...(canEdit
+              ? [
+                  {
+                    label: `Edit ${school.name}`,
+                    icon: LuPencil,
+                    onClick: () => router.push(`/schools/edit/${school.id}`),
+                  },
+                ]
+              : []),
+            ...(canAssignSubscription
+              ? [
+                  {
+                    label: "Change subscription plan",
+                    icon: LuPackage,
+                    onClick: () => setAssignSchool(school),
+                  },
+                ]
+              : []),
+            ...(canDelete
+              ? [
+                  {
+                    label: `Delete ${school.name}`,
+                    icon: LuTrash2,
+                    onClick: () => setDeletingSchool(school),
+                    danger: true,
+                    disabled: isDeleting,
+                  },
+                ]
+              : []),
+          ]}
         />
       ),
     },
@@ -163,6 +222,15 @@ export default function SchoolsPage() {
         { label: "Active", value: "true" },
         { label: "Inactive", value: "false" },
       ],
+    },
+    {
+      name: "planId",
+      label: "Plan",
+      placeholder: "Any plan",
+      options: (plansResponse?.data ?? []).map((plan) => ({
+        label: plan.name,
+        value: plan.id,
+      })),
     },
   ];
 
@@ -266,6 +334,22 @@ export default function SchoolsPage() {
           setIsDeleteErrorOpen(false);
           setDeleteError(null);
         }}
+      />
+      {assignSchool && (
+        <AssignSubscriptionDialog
+          school={assignSchool}
+          onClose={() => setAssignSchool(null)}
+          onAssigned={() => refetch()}
+          onSuccess={(message) => {
+            setAssignSchool(null);
+            setSuccessMessage(message);
+          }}
+        />
+      )}
+      <SuccessDialog
+        open={successMessage !== null}
+        message={successMessage ?? ""}
+        onClose={() => setSuccessMessage(null)}
       />
     </div>
   );

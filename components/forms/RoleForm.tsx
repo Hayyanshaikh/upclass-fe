@@ -13,6 +13,8 @@ import Input from "@/components/ui/Input";
 import SectionCard from "@/components/ui/SectionCard";
 import RoleAssignedUsersSection from "@/components/roles/RoleAssignedUsersSection";
 import RolePermissionsSection from "@/components/roles/RolePermissionsSection";
+import { useSchoolSubscription } from "@/hooks/useSchoolSubscription";
+import { isModuleIncluded } from "@/utils/subscription-access";
 import {
   usePermissionsControllerFindAll,
   useRolesControllerCreate,
@@ -44,6 +46,8 @@ export default function RoleForm({ role, onSaved }: RoleFormProps) {
   const [permissionKeys, setPermissionKeys] = useState<string[]>(
     role?.permissionKeys ?? [],
   );
+  const { user, modules } = useSchoolSubscription();
+  const isPlatformUser = !user?.school?.id;
 
   useEffect(() => {
     if (role) return;
@@ -66,6 +70,19 @@ export default function RoleForm({ role, onSaved }: RoleFormProps) {
   const isSystemRole = role?.type === RoleDetailDataDtoType.SYSTEM_ROLE;
   const permissionsUnavailable =
     Boolean(role) && (isLoadingPermissions || Boolean(permissionsError));
+  const visiblePermissions = (permissionResponse?.data ?? []).filter(
+    (permission) => {
+      if (isPlatformUser) return true;
+
+      const moduleKey = permission.key.split(".")[0];
+
+      if (moduleKey === "subscriptions" || permission.key === "plans.lookup") {
+        return true;
+      }
+
+      return isModuleIncluded(moduleKey, modules);
+    },
+  );
 
   async function moveUser(userId: string, targetRoleId: string) {
     await updateUser({ id: userId, data: { roleId: targetRoleId } });
@@ -228,7 +245,7 @@ export default function RoleForm({ role, onSaved }: RoleFormProps) {
 
         {role && (
           <RolePermissionsSection
-            permissions={permissionResponse?.data ?? []}
+            permissions={visiblePermissions}
             permissionKeys={permissionKeys}
             onPermissionKeysChange={setPermissionKeys}
             isLoading={isLoadingPermissions}

@@ -48,9 +48,20 @@ axiosInstance.interceptors.response.use(
       window.location.replace("/login");
     }
 
-    // Redirect to access‑denied page on 403 responses
+    // Redirect to access‑denied page on 403 responses, except subscription
+    // module-gate failures (stale session / background widgets should not
+    // bounce the whole app).
     if (status === 403 && typeof window !== "undefined") {
-      window.location.replace("/access-denied");
+      const message =
+        (error.response?.data as { message?: string } | undefined)?.message ??
+        "";
+      const isSubscriptionGate = /subscription plan does not include/i.test(
+        message,
+      );
+
+      if (!isSubscriptionGate) {
+        window.location.replace("/access-denied");
+      }
     }
 
     return Promise.reject(error);

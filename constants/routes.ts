@@ -9,4 +9,9 @@ export const ROUTE_NAMES = {
   editClass: "/classes/edit/:id",
   createClass: "/classes/add",
   editStudent: "/students/edit/:id",
+  planListing: "/plans",
+  editPlan: "/plans/edit/:id",
+  createPlan: "/plans/add",
+  subscriptionRequests: "/subscription-requests",
+  myPlan: "/my-plan",
 } as const;

@@ -7,6 +7,10 @@ import MobileSection from "@/components/mobile/ui/MobileSection";
 import { menuItems } from "@/constants/menu";
 import { usePendingLeaveRequestCount } from "@/hooks/usePendingLeaveRequestCount";
 import { useStorageStore } from "@/stores/storage";
+import {
+  getSubscriptionModules,
+  isNavItemAllowed,
+} from "@/utils/subscription-access";
 import type { LoginResponseUserDto } from "@/app/api/schemas";
 import type { NavItem } from "@/types/menu";
 
@@ -35,10 +39,18 @@ export default function MobileActions() {
     user?.role?.permissions?.map((permission) => permission.key) ?? [];
 
   const pendingLeaveCount = usePendingLeaveRequestCount();
+  const isPlatformUser = !user?.school?.id;
+  const modules = getSubscriptionModules(user);
 
   const groupedActions = groupActions(
     menuItems
-      .filter((item) => permissions.includes(item.permission))
+      .filter((item) =>
+        isNavItemAllowed(item, {
+          permissionKeys: permissions,
+          modules,
+          isPlatformUser,
+        }),
+      )
       .map((item) =>
         item.href === "/leave-requests" && pendingLeaveCount > 0
           ? { ...item, badge: pendingLeaveCount }

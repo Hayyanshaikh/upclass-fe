@@ -2,6 +2,9 @@
 
 import type { LayoutProps } from "@/types/layout";
 import Sidebar from "@/components/layout/Sidebar";
+import SubscriptionBanner from "@/components/layout/SubscriptionBanner";
+import SubscriptionSync from "@/components/layout/SubscriptionSync";
+import ModuleGuard from "@/components/layout/ModuleGuard";
 import MobileAppBar from "@/components/mobile/layout/MobileAppBar";
 import MobileBottomNav from "@/components/mobile/layout/MobileBottomNav";
 import { useIsMobile } from "@/hooks/useIsMobile";
@@ -18,8 +21,10 @@ export default function DashboardLayout({ children }: LayoutProps) {
     return (
       <div className="flex h-dvh flex-col overflow-hidden bg-foreground text-dark">
         <MobileAppBar />
+        <SubscriptionSync />
+        <SubscriptionBanner />
         <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
-          {children}
+          <ModuleGuard>{children}</ModuleGuard>
         </main>
         <MobileBottomNav />
       </div>
@@ -31,8 +36,10 @@ export default function DashboardLayout({ children }: LayoutProps) {
       <Sidebar />
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <SubscriptionSync />
+        <SubscriptionBanner />
         <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-7 sm:pt-5">
-          {children}
+          <ModuleGuard>{children}</ModuleGuard>
         </main>
       </div>
     </div>

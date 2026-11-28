@@ -5,6 +5,10 @@ import { LuChevronRight } from "react-icons/lu";
 import MobileSection from "@/components/mobile/ui/MobileSection";
 import { quickActions } from "@/constants/mobile-dashboard";
 import { useStorageStore } from "@/stores/storage";
+import {
+  getSubscriptionModules,
+  isNavItemAllowed,
+} from "@/utils/subscription-access";
 import type { LoginResponseUserDto } from "@/app/api/schemas";
 import { NavItem } from "@/types/menu";
 
@@ -45,11 +49,13 @@ export default function QuickActions() {
     | LoginResponseUserDto
     | undefined;
 
-  const permissions =
+  const permissionKeys =
     user?.role?.permissions?.map((permission) => permission.key) ?? [];
+  const isPlatformUser = !user?.school?.id;
+  const modules = getSubscriptionModules(user);
 
   const actions = quickActions.filter((action) =>
-    permissions.includes(action.permission),
+    isNavItemAllowed(action, { permissionKeys, modules, isPlatformUser }),
   );
 
   return (
