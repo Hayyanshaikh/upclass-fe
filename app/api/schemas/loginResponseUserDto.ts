@@ -5,8 +5,8 @@
  * The cats API description
  * OpenAPI spec version: 1.0
  */
+import type { LoginSchoolDto } from './loginSchoolDto';
 import type { RoleSummaryDto } from './roleSummaryDto';
-import type { SchoolDto } from './schoolDto';
 
 export interface LoginResponseUserDto {
   id: string;
@@ -18,5 +18,5 @@ export interface LoginResponseUserDto {
   role?: RoleSummaryDto;
   isActive: boolean;
   isSystem: boolean;
-  school?: SchoolDto;
+  school?: LoginSchoolDto;
 }

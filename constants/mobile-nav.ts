@@ -21,12 +21,14 @@ export const mobileNavItems: NavItem[] = [
     href: "/attendance/students",
     icon: LuClipboardCheck,
     permission: "student_attendance.view",
+    moduleKey: "student_attendance",
   },
   {
     label: "Fees",
     href: "/fees",
     icon: LuCreditCard,
     permission: "fees.view",
+    moduleKey: "fees",
   },
   {
     label: "More",

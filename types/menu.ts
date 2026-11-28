@@ -8,4 +8,7 @@ export type NavItem = {
   badge?: number;
   featured?: boolean;
   permission: string;
+  platformOnly?: boolean;
+  schoolOnly?: boolean;
+  moduleKey?: string;
 };

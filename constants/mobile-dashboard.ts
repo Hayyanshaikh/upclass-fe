@@ -65,6 +65,7 @@ export const quickActions: NavItem[] = [
     href: "/mark-attendance",
     icon: LuCalendarClock,
     permission: "mark_attendance.create",
+    moduleKey: "mark_attendance",
   },
 ];
 

@@ -4,6 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { mobileNavItems } from "@/constants/mobile-nav";
 import { useStorageStore } from "@/stores/storage";
+import {
+  getSubscriptionModules,
+  isNavItemAllowed,
+} from "@/utils/subscription-access";
 import type { LoginResponseUserDto } from "@/app/api/schemas";
 
 type MobileNavItemProps = {
@@ -48,11 +52,13 @@ export default function MobileBottomNav() {
     | LoginResponseUserDto
     | undefined;
 
-  const permissions =
+  const permissionKeys =
     user?.role?.permissions?.map((permission) => permission.key) ?? [];
+  const isPlatformUser = !user?.school?.id;
+  const modules = getSubscriptionModules(user);
 
   const items = mobileNavItems.filter((item) =>
-    permissions.includes(item.permission),
+    isNavItemAllowed(item, { permissionKeys, modules, isPlatformUser }),
   );
 
   return (

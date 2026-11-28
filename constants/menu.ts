@@ -17,6 +17,9 @@ import {
   LuStar,
   LuSchool,
   LuLayoutGrid,
+  LuPackage,
+  LuInbox,
+  LuCrown,
 } from "react-icons/lu";
 
 export const menuItems: NavItem[] = [
@@ -36,6 +39,23 @@ export const menuItems: NavItem[] = [
     href: "/schools",
     icon: LuSchool,
     permission: "schools.view",
+    platformOnly: true,
+  },
+  {
+    group: "Platform",
+    label: "Plans",
+    href: "/plans",
+    icon: LuPackage,
+    permission: "plans.view",
+    platformOnly: true,
+  },
+  {
+    group: "Platform",
+    label: "Subscription Requests",
+    href: "/subscription-requests",
+    icon: LuInbox,
+    permission: "subscriptions.view",
+    platformOnly: true,
   },
 
   // People
@@ -82,6 +102,7 @@ export const menuItems: NavItem[] = [
     href: "/attendance/students",
     icon: LuClipboardCheck,
     permission: "student_attendance.view",
+    moduleKey: "student_attendance",
   },
   {
     group: "Attendance",
@@ -89,6 +110,7 @@ export const menuItems: NavItem[] = [
     href: "/attendance/teachers",
     icon: LuUsersRound,
     permission: "teacher_attendance.view",
+    moduleKey: "teacher_attendance",
   },
   {
     group: "Attendance",
@@ -96,6 +118,7 @@ export const menuItems: NavItem[] = [
     href: "/mark-attendance",
     icon: LuClock,
     permission: "mark_attendance.create",
+    moduleKey: "mark_attendance",
   },
 
   // Academics
@@ -105,6 +128,7 @@ export const menuItems: NavItem[] = [
     href: "/timetable",
     icon: LuCalendarDays,
     permission: "timetable.view",
+    moduleKey: "timetable",
   },
   {
     group: "Academics",
@@ -112,6 +136,7 @@ export const menuItems: NavItem[] = [
     href: "/exams",
     icon: LuFileText,
     permission: "exams_results.view",
+    moduleKey: "exams_results",
   },
 
   // Finance
@@ -121,6 +146,7 @@ export const menuItems: NavItem[] = [
     href: "/fees",
     icon: LuCreditCard,
     permission: "fees.view",
+    moduleKey: "fees",
   },
   {
     group: "Finance",
@@ -128,6 +154,7 @@ export const menuItems: NavItem[] = [
     href: "/fee-structure",
     icon: LuReceiptText,
     permission: "fee_structure.view",
+    moduleKey: "fee_structure",
   },
 
   // Communication
@@ -137,6 +164,7 @@ export const menuItems: NavItem[] = [
     href: "/notices",
     icon: LuBell,
     permission: "notices.view",
+    moduleKey: "notices",
   },
 
   // System
@@ -146,6 +174,7 @@ export const menuItems: NavItem[] = [
     href: "/leave-requests",
     icon: LuCalendarDays,
     permission: "leave_requests.view",
+    moduleKey: "leave_requests",
   },
   {
     group: "System",
@@ -153,6 +182,15 @@ export const menuItems: NavItem[] = [
     href: "/teacher-leaves",
     icon: LuCalendarDays,
     permission: "teacher_leaves.view",
+    moduleKey: "teacher_leaves",
+  },
+  {
+    group: "System",
+    label: "My Plan",
+    href: "/my-plan",
+    icon: LuCrown,
+    permission: "subscriptions.view",
+    schoolOnly: true,
   },
   {
     group: "System",

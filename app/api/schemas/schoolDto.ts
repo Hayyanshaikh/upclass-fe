@@ -7,6 +7,7 @@
  */
 import type { SchoolDtoEducationSystem } from './schoolDtoEducationSystem';
 import type { SchoolDtoSchoolType } from './schoolDtoSchoolType';
+import type { SubscriptionSummaryDto } from './subscriptionSummaryDto';
 
 export interface SchoolDto {
   id: string;
@@ -50,4 +51,6 @@ export interface SchoolDto {
   openingTime: string | null;
   /** @nullable */
   closingTime: string | null;
+  /** @nullable */
+  subscription?: SubscriptionSummaryDto | null;
 }
