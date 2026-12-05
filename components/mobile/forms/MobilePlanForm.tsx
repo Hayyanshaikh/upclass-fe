@@ -96,7 +96,7 @@ export default function MobilePlanForm({
   const {
     data: detail,
     isLoading: isDetailLoading,
-    error: detailError,
+    isError: detailIsError,
     refetch: refetchDetail,
   } = usePlansControllerFindOne(planId ?? "", {
     query: { enabled: open && isEditing, refetchOnMount: "always" },
@@ -257,7 +257,7 @@ export default function MobilePlanForm({
   }
 
   const showForm =
-    !isEditing || (!isDetailLoading && !detailError && Boolean(plan));
+    !isEditing || (!isDetailLoading && !detailIsError && Boolean(plan));
 
   return (
     <MobileSheet
@@ -272,7 +272,7 @@ export default function MobilePlanForm({
             <div className="h-16 animate-pulse rounded bg-foreground" />
             <div className="h-16 animate-pulse rounded bg-foreground" />
           </div>
-        ) : isEditing && detailError ? (
+        ) : isEditing && detailIsError ? (
           <div className="flex items-center justify-between gap-3 rounded-md bg-danger/10 px-3 py-2 text-sm font-semibold text-danger">
             <span>Unable to load this plan.</span>
             <Button variant="link" onClick={() => void refetchDetail()}>
@@ -566,7 +566,7 @@ export default function MobilePlanForm({
         <Button
           fullWidth
           loading={isPending}
-          disabled={isEditing && (!plan || isDetailLoading || Boolean(detailError))}
+          disabled={isEditing && (!plan || isDetailLoading || detailIsError)}
           onClick={() => form.submit()}
         >
           {isEditing ? "Save plan" : "Add plan"}

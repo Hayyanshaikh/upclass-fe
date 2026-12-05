@@ -111,7 +111,7 @@ export default function MobileRoleForm({
   const {
     data: detail,
     isLoading: isDetailLoading,
-    error: detailError,
+    isError: detailIsError,
     refetch: refetchDetail,
   } = useRolesControllerFindOne(roleId ?? "", {
     query: { enabled: open && isEditing, refetchOnMount: "always" },
@@ -300,7 +300,7 @@ export default function MobileRoleForm({
   }
 
   const showForm =
-    !isEditing || (!isDetailLoading && !detailError && Boolean(role));
+    !isEditing || (!isDetailLoading && !detailIsError && Boolean(role));
 
   return (
     <>
@@ -316,7 +316,7 @@ export default function MobileRoleForm({
               <div className="h-16 animate-pulse rounded bg-foreground" />
               <div className="h-16 animate-pulse rounded bg-foreground" />
             </div>
-          ) : isEditing && detailError ? (
+          ) : isEditing && detailIsError ? (
             <div className="flex items-center justify-between gap-3 rounded-md bg-danger/10 px-3 py-2 text-sm font-semibold text-danger">
               <span>Unable to load this role.</span>
               <Button variant="link" onClick={() => void refetchDetail()}>
