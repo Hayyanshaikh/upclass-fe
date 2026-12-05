@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Form } from "antd";
 import { isAxiosError } from "axios";
 import { useRouter } from "next/navigation";
 import { LuPlus, LuSave, LuTrash2, LuX } from "react-icons/lu";
 import {
   useClassesControllerCreate,
+  useClassesControllerFindAll,
   useClassesControllerUpdate,
 } from "@/app/api/endpoints";
 import {
@@ -28,6 +29,7 @@ import { useSectionDropdown } from "@/hooks/useSectionDropdown";
 import { useTeacherDropdown } from "@/hooks/useTeacherDropdown";
 import type { ClassFormProps, ClassFormValues } from "@/types/classes";
 import { toOptions } from "@/utils/enum-options";
+import { ClassesListResponse } from "@/types/class-management";
 
 const statusOptions = toOptions(CreateClassDtoStatus);
 
@@ -38,6 +40,18 @@ export default function ClassForm({ schoolClass, onSaved }: ClassFormProps) {
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
   const [successRedirect, setSuccessRedirect] = useState<string | null>(null);
   const { options: teacherOptions } = useTeacherDropdown();
+  const { data: classesData } =
+    useClassesControllerFindAll<ClassesListResponse>({ limit: 1000 });
+  const assignedTeacherIds = useMemo(() => {
+    const set = new Set<string>();
+    (classesData?.data ?? []).forEach((cls) => {
+      if (schoolClass && cls.id === schoolClass.id) return;
+      (cls.sections ?? []).forEach((section: any) => {
+        if (section.teacherId) set.add(section.teacherId);
+      });
+    });
+    return set;
+  }, [classesData, schoolClass]);
   const { options: sectionOptions, isLoading: isSectionsLoading } =
     useSectionDropdown();
   const { options: academicYearOptions, isLoading: isAcademicYearsLoading } =
@@ -247,7 +261,9 @@ export default function ClassForm({ schoolClass, onSaved }: ClassFormProps) {
 
                 add({ ...classSectionFormDefaults });
                 setTimeout(() =>
-                  form.getFieldInstance(["sections", index, "sectionId"])?.focus(),
+                  form
+                    .getFieldInstance(["sections", index, "sectionId"])
+                    ?.focus(),
                 );
               }
 
@@ -263,10 +279,7 @@ export default function ClassForm({ schoolClass, onSaved }: ClassFormProps) {
                     </Button>
                   </div>
                   {fields.map((field, index) => (
-                    <fieldset
-                      key={field.key}
-                      className="flex items-end gap-3"
-                    >
+                    <fieldset key={field.key} className="flex items-end gap-3">
                       <legend className="sr-only">
                         Section row {index + 1}
                       </legend>
@@ -283,7 +296,16 @@ export default function ClassForm({ schoolClass, onSaved }: ClassFormProps) {
                           name={[field.name, "teacherId"]}
                           label="Class teacher"
                           placeholder="Select class teacher"
-                          options={teacherOptions}
+                          options={teacherOptions.filter(
+                            (option) =>
+                              !assignedTeacherIds.has(option.value) ||
+                              option.value ===
+                                form.getFieldValue([
+                                  "sections",
+                                  field.name,
+                                  "teacherId",
+                                ]),
+                          )}
                           isRequird
                         />
                         <Input

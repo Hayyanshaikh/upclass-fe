@@ -94,6 +94,7 @@ export default function UserForm({ user, onSaved }: UserFormProps) {
         const response = (await createUser({ data: payload })) as unknown as {
           data: { id: string };
         };
+        form.resetFields();
         setSuccessRedirect(
           ROUTE_NAMES.editUser.replace(
             ":id",
