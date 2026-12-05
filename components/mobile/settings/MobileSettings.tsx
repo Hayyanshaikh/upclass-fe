@@ -17,8 +17,8 @@ import MobileAcademicYearSheet from "@/components/mobile/settings/MobileAcademic
 import MobileLeavePolicySheet from "@/components/mobile/settings/MobileLeavePolicySheet";
 import MobilePeriodConfigSheet from "@/components/mobile/settings/MobilePeriodConfigSheet";
 import MobileSchoolProfileSheet from "@/components/mobile/settings/MobileSchoolProfileSheet";
-import type { User } from "@/stores/storage";
-import { useStorageStore } from "@/stores/storage";
+import { useStorageStore, type User } from "@/stores/storage";
+import { useIsMobile } from "@/hooks/useIsMobile";
 
 const SHEET_KEYS = [
   "profile",
@@ -89,6 +89,7 @@ export default function MobileSettings() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const isMobile = useIsMobile();
   const [activeSheet, setActiveSheet] = useState<SheetKey | null>(() =>
     sheetFromParam(searchParams.get("tab")),
   );
@@ -99,7 +100,8 @@ export default function MobileSettings() {
     },
   );
   const [focusWorkingDays] = useState(
-    () => typeof window !== "undefined" && window.location.hash === "#workingDays",
+    () =>
+      typeof window !== "undefined" && window.location.hash === "#workingDays",
   );
   const [feedback, setFeedback] = useState<Feedback | null>(null);
 
@@ -137,6 +139,8 @@ export default function MobileSettings() {
   function handleFeedback(next: Feedback) {
     setFeedback(next);
   }
+
+  if (!isMobile) return null;
 
   return (
     <div className="flex flex-col gap-4 pb-20">
