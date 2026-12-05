@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Form } from "antd";
+import dayjs from "dayjs";
 import { isAxiosError } from "axios";
 import { useRouter } from "next/navigation";
 import { LuSave, LuX } from "react-icons/lu";
@@ -14,6 +15,7 @@ import Checkbox from "@/components/ui/Checkbox";
 import Input from "@/components/ui/Input";
 import SectionCard from "@/components/ui/SectionCard";
 import Select from "@/components/ui/Select";
+import DateRangePicker from "@/components/ui/DateRangePicker";
 import TextArea from "@/components/ui/TextArea";
 import {
   billingCycleDurationLabels,
@@ -37,6 +39,7 @@ type PlanFormValues = {
   price?: string;
   billingCycle: string;
   trialDays?: string;
+  customDateRange?: any;
   isActive: boolean;
   isPublic: boolean;
 };
@@ -106,6 +109,12 @@ export default function PlanForm({ plan, onSaved }: PlanFormProps) {
       isPublic: values.isPublic,
       moduleKeys,
     };
+    if (values.billingCycle === "CUSTOM" && values.customDateRange?.length === 2) {
+      const [start, end] = values.customDateRange;
+      (data as any).customStartDate = start.toISOString();
+      (data as any).customEndDate = end.toISOString();
+      (data as any).customDays = end.diff(start, "day") + 1;
+    }
 
     try {
       if (plan) {
@@ -194,8 +203,12 @@ export default function PlanForm({ plan, onSaved }: PlanFormProps) {
           name: plan?.name,
           description: plan?.description ?? "",
           price: plan ? String(plan.price) : "",
-          billingCycle: plan?.billingCycle ?? "MONTHLY",
-          trialDays: plan ? String(plan.trialDays) : "0",
+           billingCycle: plan?.billingCycle ?? "MONTHLY",
+           trialDays: plan ? String(plan.trialDays) : "0",
+           customDateRange:
+             plan?.customStartDate && plan?.customEndDate
+               ? [dayjs(plan.customStartDate), dayjs(plan.customEndDate)]
+               : undefined,
           isActive: plan?.isActive ?? true,
           isPublic: plan?.isPublic ?? true,
         }}
@@ -238,6 +251,15 @@ export default function PlanForm({ plan, onSaved }: PlanFormProps) {
                 Plan length: {billingCycleDurationLabels[selectedBillingCycle]}
               </p>
             </div>
+            {selectedBillingCycle === "CUSTOM" && (
+              <div>
+                <DateRangePicker
+                  name="customDateRange"
+                  label="Custom date range"
+                  isRequird
+                />
+              </div>
+            )}
             <Input
               name="trialDays"
               label="Trial days"

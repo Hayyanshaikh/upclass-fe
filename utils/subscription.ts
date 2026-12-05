@@ -41,6 +41,7 @@ export function subscriptionRequestStatusVariant(status: string): BadgeVariant {
 export function calculateSubscriptionEndDate(
   startDate: Dayjs,
   billingCycle: string,
+  customDays?: number,
 ): Dayjs {
   switch (billingCycle) {
     case "QUARTERLY":
@@ -49,6 +50,8 @@ export function calculateSubscriptionEndDate(
       return startDate.add(1, "year");
     case "ONE_TIME":
       return startDate.add(10, "year");
+    case "CUSTOM":
+      return startDate.add(customDays ?? 0, "day");
     default:
       return startDate.add(1, "month");
   }

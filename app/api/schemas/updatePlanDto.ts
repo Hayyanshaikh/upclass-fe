@@ -17,6 +17,15 @@ export interface UpdatePlanDto {
   billingCycle?: UpdatePlanDtoBillingCycle;
   /** @minimum 0 */
   trialDays?: number;
+  /**
+     * Custom duration in days (required when billing cycle is CUSTOM).
+     * @minimum 0
+     */
+  customDays?: number;
+  /** @nullable */
+  customStartDate?: string | null;
+  /** @nullable */
+  customEndDate?: string | null;
   isActive?: boolean;
   isPublic?: boolean;
   sortOrder?: number;

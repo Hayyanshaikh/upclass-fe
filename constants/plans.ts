@@ -3,6 +3,7 @@ export const billingCycleOptions = [
   { label: "Quarterly", value: "QUARTERLY" },
   { label: "Yearly", value: "YEARLY" },
   { label: "One-time", value: "ONE_TIME" },
+  { label: "Custom days", value: "CUSTOM" },
 ];
 
 export const billingCycleLabels: Record<string, string> = {
@@ -10,6 +11,7 @@ export const billingCycleLabels: Record<string, string> = {
   QUARTERLY: "Quarterly",
   YEARLY: "Yearly",
   ONE_TIME: "One-time",
+  CUSTOM: "Custom days",
 };
 
 export const billingCycleDurationLabels: Record<string, string> = {
@@ -17,6 +19,7 @@ export const billingCycleDurationLabels: Record<string, string> = {
   QUARTERLY: "3 months",
   YEARLY: "1 year",
   ONE_TIME: "10 years",
+  CUSTOM: "Custom range",
 };
 
 export const billingCycleUnitLabels: Record<string, string> = {
@@ -24,4 +27,5 @@ export const billingCycleUnitLabels: Record<string, string> = {
   QUARTERLY: "per quarter",
   YEARLY: "per year",
   ONE_TIME: "one-time",
+  CUSTOM: "custom",
 };

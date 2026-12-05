@@ -117,7 +117,7 @@ export default function MyPlanPage() {
   const estimatedEnd = selectedPlan
     ? selectedStatus === "TRIAL"
       ? estimatedStart.add(selectedPlan.trialDays || 14, "day")
-      : calculateSubscriptionEndDate(estimatedStart, selectedPlan.billingCycle)
+      : calculateSubscriptionEndDate(estimatedStart, selectedPlan.billingCycle, selectedPlan.customDays)
     : null;
 
   const validityEnd = subscription
