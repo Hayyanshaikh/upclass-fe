@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Form } from "antd";
 import { isAxiosError } from "axios";
-import { LuSearch } from "react-icons/lu";
+import { LuCheck, LuChevronDown, LuSearch } from "react-icons/lu";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
@@ -83,6 +83,7 @@ export default function MobilePlanForm({
   const [form] = Form.useForm<PlanFormValues>();
   const [moduleKeys, setModuleKeys] = useState<string[]>([]);
   const [moduleSearch, setModuleSearch] = useState("");
+  const [expandedGroups, setExpandedGroups] = useState<string[]>([]);
   const [showModuleValidation, setShowModuleValidation] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -134,12 +135,16 @@ export default function MobilePlanForm({
   const allVisibleSelected =
     visibleKeys.length > 0 &&
     visibleKeys.every((key) => moduleKeys.includes(key));
+  const selectedCount = modules.filter((module) =>
+    moduleKeys.includes(module.key),
+  ).length;
 
   useEffect(() => {
     if (!open) return;
     setSubmitError(null);
     setShowModuleValidation(false);
     setModuleSearch("");
+    setExpandedGroups([]);
     setModuleKeys([]);
     form.resetFields();
   }, [open, planId, form]);
@@ -181,6 +186,21 @@ export default function MobilePlanForm({
       moduleKeys.includes(key)
         ? moduleKeys.filter((moduleKey) => moduleKey !== key)
         : [...moduleKeys, key],
+    );
+  }
+
+  function toggleGroup(name: string, isOpen: boolean) {
+    if (term.length > 0) return;
+
+    if (!isOpen) {
+      setExpandedGroups((current) =>
+        current.filter((groupName) => groupName !== name),
+      );
+      return;
+    }
+
+    setExpandedGroups((current) =>
+      current.includes(name) ? current : [...current, name],
     );
   }
 
@@ -354,16 +374,29 @@ export default function MobilePlanForm({
             </div>
 
             <section className="flex flex-col gap-3">
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="text-sm font-bold text-dark">
-                  Included modules
-                </h3>
-                <Switch
-                  checked={allVisibleSelected}
-                  label="Select all"
-                  disabled={isPending || visibleKeys.length === 0}
-                  onChange={(checked) => setKeysSelection(visibleKeys, checked)}
-                />
+              <div className="flex items-end justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold text-dark">
+                    Included modules
+                  </h3>
+                  {modules.length > 0 && (
+                    <p className="text-xs text-gray">
+                      {selectedCount} of {modules.length} selected
+                    </p>
+                  )}
+                </div>
+                {visibleKeys.length > 0 && (
+                  <Button
+                    variant="link"
+                    className="shrink-0 text-xs!"
+                    disabled={isPending}
+                    onClick={() =>
+                      setKeysSelection(visibleKeys, !allVisibleSelected)
+                    }
+                  >
+                    {allVisibleSelected ? "Clear all" : "Select all"}
+                  </Button>
+                )}
               </div>
 
               <Input
@@ -391,61 +424,124 @@ export default function MobilePlanForm({
 
               {isLoadingModules ? (
                 <div className="flex flex-col gap-2" aria-hidden="true">
-                  <div className="h-12 animate-pulse rounded bg-foreground" />
-                  <div className="h-12 animate-pulse rounded bg-foreground" />
+                  <div className="h-11 animate-pulse rounded-xl bg-foreground" />
+                  <div className="h-11 animate-pulse rounded-xl bg-foreground" />
+                  <div className="h-11 animate-pulse rounded-xl bg-foreground" />
                 </div>
               ) : groups.length === 0 ? (
                 <p className="text-sm text-gray">
                   No modules match your search.
                 </p>
               ) : (
-                groups.map((group) => {
-                  const groupKeys = group.modules.map(
-                    (module) => module.key,
-                  );
-                  const allGroupSelected =
-                    groupKeys.length > 0 &&
-                    groupKeys.every((key) => moduleKeys.includes(key));
+                <div className="flex flex-col gap-2">
+                  {groups.map((group) => {
+                    const groupKeys = group.modules.map(
+                      (module) => module.key,
+                    );
+                    const selectedInGroup = groupKeys.filter((key) =>
+                      moduleKeys.includes(key),
+                    ).length;
+                    const allGroupSelected =
+                      groupKeys.length > 0 &&
+                      selectedInGroup === groupKeys.length;
 
-                  return (
-                    <div
-                      key={group.name}
-                      className="overflow-hidden rounded-lg border border-border bg-background"
-                    >
-                      <div className="flex items-center justify-between gap-3 border-b border-border px-3 py-2.5">
-                        <span className="text-sm font-bold text-dark">
-                          {group.name}
-                        </span>
-                        <Switch
-                          checked={allGroupSelected}
-                          label="All"
-                          disabled={isPending || groupKeys.length === 0}
-                          onChange={(checked) =>
-                            setKeysSelection(groupKeys, checked)
-                          }
-                        />
-                      </div>
-                      <div className="flex flex-wrap gap-2 p-3">
-                        {group.modules.map((module) => {
-                          const enabled = moduleKeys.includes(module.key);
-
-                          return (
-                            <Button
-                              key={module.key}
-                              variant={enabled ? "primary" : "secondary"}
-                              className="h-8! rounded-full! px-3! text-xs!"
-                              ariaPressed={enabled}
-                              disabled={isPending}
-                              onClick={() => toggleModule(module.key)}
+                    return (
+                      <details
+                        key={group.name}
+                        open={
+                          term.length > 0 ||
+                          expandedGroups.includes(group.name)
+                        }
+                        onToggle={(event) =>
+                          toggleGroup(group.name, event.currentTarget.open)
+                        }
+                        className="group overflow-hidden rounded-xl border border-border bg-background"
+                      >
+                        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3.5 py-3 [&::-webkit-details-marker]:hidden">
+                          <span className="flex min-w-0 items-center gap-2">
+                            <span className="truncate text-sm font-bold text-dark">
+                              {group.name}
+                            </span>
+                            <span
+                              className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                selectedInGroup > 0
+                                  ? "bg-primary/10 text-primary"
+                                  : "bg-foreground text-gray"
+                              }`}
                             >
-                              {module.name}
-                            </Button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })
+                              {selectedInGroup}/{groupKeys.length}
+                            </span>
+                          </span>
+                          <LuChevronDown
+                            size={16}
+                            aria-hidden="true"
+                            className="shrink-0 text-gray transition-transform group-open:rotate-180"
+                          />
+                        </summary>
+
+                        <div className="border-t border-border p-1.5">
+                          <button
+                            type="button"
+                            disabled={isPending}
+                            aria-pressed={allGroupSelected}
+                            onClick={() =>
+                              setKeysSelection(groupKeys, !allGroupSelected)
+                            }
+                            className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-xs font-semibold text-gray active:bg-foreground disabled:opacity-50"
+                          >
+                            <span
+                              aria-hidden="true"
+                              className={`flex size-5 shrink-0 items-center justify-center rounded-md border text-white ${
+                                allGroupSelected
+                                  ? "border-primary bg-primary"
+                                  : "border-border bg-background"
+                              }`}
+                            >
+                              {allGroupSelected && (
+                                <LuCheck size={13} strokeWidth={3} />
+                              )}
+                            </span>
+                            Select all in {group.name}
+                          </button>
+
+                          <ul>
+                            {group.modules.map((module) => {
+                              const enabled = moduleKeys.includes(module.key);
+
+                              return (
+                                <li key={module.key}>
+                                  <button
+                                    type="button"
+                                    disabled={isPending}
+                                    aria-pressed={enabled}
+                                    onClick={() => toggleModule(module.key)}
+                                    className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2.5 text-left active:bg-foreground disabled:opacity-50"
+                                  >
+                                    <span
+                                      aria-hidden="true"
+                                      className={`flex size-5 shrink-0 items-center justify-center rounded-md border text-white ${
+                                        enabled
+                                          ? "border-primary bg-primary"
+                                          : "border-border bg-background"
+                                      }`}
+                                    >
+                                      {enabled && (
+                                        <LuCheck size={13} strokeWidth={3} />
+                                      )}
+                                    </span>
+                                    <span className="min-w-0 flex-1 truncate text-sm font-medium text-dark">
+                                      {module.name}
+                                    </span>
+                                  </button>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </div>
+                      </details>
+                    );
+                  })}
+                </div>
               )}
             </section>
 

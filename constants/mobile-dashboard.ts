@@ -14,31 +14,8 @@ import {
   LuUserRound,
   LuUsers,
 } from "react-icons/lu";
-import type {
-  MobileActivity,
-  MobileAttendanceSummary,
-  MobileMetric,
-} from "@/types/mobile-dashboard";
+import type { MobileActivity } from "@/types/mobile-dashboard";
 import type { NavItem } from "@/types/menu";
-
-// Preview data until dashboard endpoints are available.
-export const mobileMetrics: MobileMetric[] = [
-  { label: "Students", value: "1,248", icon: LuUsers, tone: "primary" },
-  { label: "Teachers", value: "64", icon: LuUserRound, tone: "info" },
-  { label: "Classes", value: "32", icon: LuLayoutGrid, tone: "success" },
-  // {
-  //   label: "Pending leaves",
-  //   value: "7",
-  //   icon: LuCalendarClock,
-  //   tone: "warning",
-  // },
-];
-
-export const platformMetrics: MobileMetric[] = [
-  { label: "Schools", value: "128", icon: LuSchool, tone: "primary" },
-  { label: "Users", value: "1,240", icon: LuUserCog, tone: "info" },
-  { label: "Requests", value: "9", icon: LuInbox, tone: "warning" },
-];
 
 export const quickActions: NavItem[] = [
   {
@@ -117,13 +94,6 @@ export const platformQuickActions: NavItem[] = [
     platformOnly: true,
   },
 ];
-
-export const todayAttendance: MobileAttendanceSummary = {
-  percent: 94,
-  present: 1173,
-  absent: 71,
-  onLeave: 4,
-};
 
 export const recentActivities: MobileActivity[] = [
   {
