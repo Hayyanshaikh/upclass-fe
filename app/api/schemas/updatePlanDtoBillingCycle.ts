@@ -14,4 +14,5 @@ export const UpdatePlanDtoBillingCycle = {
   QUARTERLY: 'QUARTERLY',
   YEARLY: 'YEARLY',
   ONE_TIME: 'ONE_TIME',
+  CUSTOM: 'CUSTOM',
 } as const;

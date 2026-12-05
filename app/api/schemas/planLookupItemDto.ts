@@ -20,6 +20,11 @@ export interface PlanLookupItemDto {
   price: number;
   /** Trial days for trial subscriptions */
   trialDays: number;
+  customDays?: number;
+  /** @nullable */
+  customStartDate?: string | null;
+  /** @nullable */
+  customEndDate?: string | null;
   /** @nullable */
   description?: string | null;
   moduleKeys: string[];

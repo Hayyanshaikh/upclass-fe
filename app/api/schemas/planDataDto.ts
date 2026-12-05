@@ -17,6 +17,10 @@ export interface PlanDataDto {
   price: number;
   billingCycle: PlanDataDtoBillingCycle;
   trialDays: number;
+  /** @nullable */
+  customStartDate?: string | null;
+  /** @nullable */
+  customEndDate?: string | null;
   isActive: boolean;
   isPublic: boolean;
   sortOrder: number;

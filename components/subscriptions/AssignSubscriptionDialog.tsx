@@ -66,14 +66,19 @@ export default function AssignSubscriptionDialog({
   const selectedPlan =
     (plansResponse?.data ?? []).find((plan) => plan.id === selectedPlanId) ??
     null;
-  const estimatedStart = dayjs();
+  const estimatedStart = (selectedPlan as any)?.customStartDate
+    ? dayjs((selectedPlan as any).customStartDate)
+    : dayjs();
   const estimatedEnd = selectedPlan
     ? selectedStatus === "TRIAL"
       ? estimatedStart.add(selectedPlan.trialDays || 14, "day")
-      : calculateSubscriptionEndDate(
-          estimatedStart,
-          selectedPlan.billingCycle,
-        )
+      : (selectedPlan as any).customEndDate
+        ? dayjs((selectedPlan as any).customEndDate)
+        : calculateSubscriptionEndDate(
+            estimatedStart,
+            selectedPlan.billingCycle,
+            (selectedPlan as any).customDays,
+          )
     : null;
 
   async function handleConfirm() {
