@@ -3,7 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Cookies from "js-cookie";
-import { LuBell, LuLogOut, LuSchool, LuUserRound } from "react-icons/lu";
+import {
+  LuBell,
+  LuCrown,
+  LuInbox,
+  LuLogOut,
+  LuSchool,
+  LuUserRound,
+} from "react-icons/lu";
 import MobileConfirmDialog from "@/components/mobile/dialogs/MobileConfirmDialog";
 import IconButton from "@/components/mobile/ui/MobileIconButton";
 import { useStorageStore } from "@/stores/storage";
@@ -19,6 +26,7 @@ export default function MobileAppBar() {
 
   const name = user?.name ?? "Admin";
   const schoolName = user?.school?.name;
+  const isPlatformUser = !user?.school?.id;
 
   const initials = name
     .split(" ")
@@ -40,30 +48,61 @@ export default function MobileAppBar() {
     <>
       <header className="shrink-0 rounded-b-2xl bg-primary px-4 pt-[env(safe-area-inset-top)] text-background">
         <div className="flex items-center gap-3 py-4">
-          <IconButton
-            href="/settings"
-            label="Open profile and settings"
-            className="size-11 text-sm font-extrabold"
-          >
-            {initials || <LuUserRound size={20} aria-hidden="true" />}
-          </IconButton>
+          {isPlatformUser ? (
+            <span
+              aria-hidden="true"
+              className="flex size-11 shrink-0 items-center justify-center rounded-md border border-background/25 bg-background/10 text-sm font-extrabold"
+            >
+              {initials || <LuUserRound size={20} />}
+            </span>
+          ) : (
+            <IconButton
+              href="/settings"
+              label="Open profile and settings"
+              className="size-11 text-sm font-extrabold"
+            >
+              {initials || <LuUserRound size={20} aria-hidden="true" />}
+            </IconButton>
+          )}
 
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-medium text-light">Welcome back</p>
+            <p className="text-xs font-medium text-light">
+              {isPlatformUser ? "Platform administration" : "Welcome back"}
+            </p>
             <p className="truncate text-lg leading-6 font-extrabold">{name}</p>
 
-            {schoolName && (
+            {isPlatformUser ? (
               <span className="mt-1 inline-flex max-w-full items-center gap-1.5 rounded-full bg-background/10 px-2.5 py-1 text-xs font-semibold">
-                <LuSchool size={12} className="shrink-0" aria-hidden="true" />
-                <span className="truncate">{schoolName}</span>
+                <LuCrown size={12} className="shrink-0" aria-hidden="true" />
+                <span className="truncate">Super admin</span>
               </span>
+            ) : (
+              schoolName && (
+                <span className="mt-1 inline-flex max-w-full items-center gap-1.5 rounded-full bg-background/10 px-2.5 py-1 text-xs font-semibold">
+                  <LuSchool size={12} className="shrink-0" aria-hidden="true" />
+                  <span className="truncate">{schoolName}</span>
+                </span>
+              )
             )}
           </div>
 
-          <IconButton href="/notices" label="View notices" className="relative">
-            <LuBell size={20} aria-hidden="true" />
-            <span className="absolute top-2 right-2 size-2 rounded-full bg-secondary ring-2 ring-primary" />
-          </IconButton>
+          {isPlatformUser ? (
+            <IconButton
+              href="/subscription-requests"
+              label="View subscription requests"
+            >
+              <LuInbox size={20} aria-hidden="true" />
+            </IconButton>
+          ) : (
+            <IconButton
+              href="/notices"
+              label="View notices"
+              className="relative"
+            >
+              <LuBell size={20} aria-hidden="true" />
+              <span className="absolute top-2 right-2 size-2 rounded-full bg-secondary ring-2 ring-primary" />
+            </IconButton>
+          )}
 
           <IconButton label="Log out" onClick={() => setLogoutOpen(true)}>
             <LuLogOut size={20} aria-hidden="true" />

@@ -3,8 +3,13 @@ import {
   LuBookOpen,
   LuCalendarClock,
   LuCircleCheck,
+  LuInbox,
   LuLayers,
   LuLayoutGrid,
+  LuPackage,
+  LuSchool,
+  LuStar,
+  LuUserCog,
   LuUserPlus,
   LuUserRound,
   LuUsers,
@@ -27,6 +32,12 @@ export const mobileMetrics: MobileMetric[] = [
   //   icon: LuCalendarClock,
   //   tone: "warning",
   // },
+];
+
+export const platformMetrics: MobileMetric[] = [
+  { label: "Schools", value: "128", icon: LuSchool, tone: "primary" },
+  { label: "Users", value: "1,240", icon: LuUserCog, tone: "info" },
+  { label: "Requests", value: "9", icon: LuInbox, tone: "warning" },
 ];
 
 export const quickActions: NavItem[] = [
@@ -66,6 +77,44 @@ export const quickActions: NavItem[] = [
     icon: LuCalendarClock,
     permission: "mark_attendance.create",
     moduleKey: "mark_attendance",
+  },
+];
+
+export const platformQuickActions: NavItem[] = [
+  {
+    label: "Schools",
+    href: "/schools",
+    icon: LuSchool,
+    permission: "schools.view",
+    platformOnly: true,
+  },
+  {
+    label: "Plans",
+    href: "/plans",
+    icon: LuPackage,
+    permission: "plans.view",
+    platformOnly: true,
+  },
+  {
+    label: "Requests",
+    href: "/subscription-requests",
+    icon: LuInbox,
+    permission: "subscriptions.view",
+    platformOnly: true,
+  },
+  {
+    label: "Users",
+    href: "/users",
+    icon: LuUserCog,
+    permission: "users.view",
+    platformOnly: true,
+  },
+  {
+    label: "Roles",
+    href: "/roles",
+    icon: LuStar,
+    permission: "roles.view",
+    platformOnly: true,
   },
 ];
 
