@@ -2,16 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { mobileNavItems } from "@/constants/mobile-nav";
+import { mobileNavItems, platformNavItems } from "@/constants/mobile-nav";
 import { useStorageStore } from "@/stores/storage";
 import {
   getSubscriptionModules,
   isNavItemAllowed,
 } from "@/utils/subscription-access";
 import type { LoginResponseUserDto } from "@/app/api/schemas";
+import type { NavItem } from "@/types/menu";
 
 type MobileNavItemProps = {
-  item: (typeof mobileNavItems)[number];
+  item: NavItem;
   pathname: string;
 };
 
@@ -57,7 +58,8 @@ export default function MobileBottomNav() {
   const isPlatformUser = !user?.school?.id;
   const modules = getSubscriptionModules(user);
 
-  const items = mobileNavItems.filter((item) =>
+  const sourceItems = isPlatformUser ? platformNavItems : mobileNavItems;
+  const items = sourceItems.filter((item) =>
     isNavItemAllowed(item, { permissionKeys, modules, isPlatformUser }),
   );
 

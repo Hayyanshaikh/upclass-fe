@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { LuChevronRight } from "react-icons/lu";
 import MobileSection from "@/components/mobile/ui/MobileSection";
-import { quickActions } from "@/constants/mobile-dashboard";
+import {
+  platformQuickActions,
+  quickActions,
+} from "@/constants/mobile-dashboard";
 import { useStorageStore } from "@/stores/storage";
 import {
   getSubscriptionModules,
@@ -54,7 +57,8 @@ export default function QuickActions() {
   const isPlatformUser = !user?.school?.id;
   const modules = getSubscriptionModules(user);
 
-  const actions = quickActions.filter((action) =>
+  const sourceActions = isPlatformUser ? platformQuickActions : quickActions;
+  const actions = sourceActions.filter((action) =>
     isNavItemAllowed(action, { permissionKeys, modules, isPlatformUser }),
   );
 
