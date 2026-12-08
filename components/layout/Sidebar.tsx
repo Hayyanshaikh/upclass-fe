@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Drawer, Tooltip } from "antd";
@@ -169,27 +170,49 @@ function SidebarMenu({
 function SidebarProfile({
   user,
   onLogout,
+  onNavigate,
   showLogout = true,
 }: {
   user?: LoginResponseUserDto;
   onLogout: () => void;
+  onNavigate?: () => void;
   showLogout?: boolean;
 }) {
   return (
-    <div className="mt-2 flex shrink-0 items-center gap-2.5 border-t border-border-light px-2 pt-3">
-      <span
-        className="flex size-8 shrink-0 items-center justify-center rounded-full bg-light text-sm font-bold text-primary"
-        aria-hidden="true"
+    <div className="mt-2 flex shrink-0 items-center gap-1.5 border-t border-border-light px-2 pt-3">
+      <Link
+        href="/profile"
+        onClick={onNavigate}
+        aria-label="Open profile"
+        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-sm px-1 py-1 transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
       >
-        {user?.name?.charAt(0)}
-      </span>
-      <div className="min-w-0 text-xs leading-4">
-        <p className="truncate font-bold">{user?.name}</p>
-        <p className="text-[10px] text-light">{user?.role?.name}</p>
-      </div>
+        <span
+          className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-light text-sm font-bold text-primary"
+          aria-hidden="true"
+        >
+          {user?.imageUrl ? (
+            <Image
+              src={user.imageUrl}
+              alt=""
+              width={32}
+              height={32}
+              unoptimized
+              className="size-full object-cover"
+            />
+          ) : (
+            user?.name?.charAt(0)
+          )}
+        </span>
+        <span className="min-w-0 text-xs leading-4">
+          <span className="block truncate font-bold">{user?.name}</span>
+          <span className="block text-[10px] text-light">
+            {user?.role?.name}
+          </span>
+        </span>
+      </Link>
       {showLogout && (
         <Tooltip title="Log out" placement="top">
-          <span className="ml-auto inline-flex shrink-0">
+          <span className="inline-flex shrink-0">
             <Button
               variant="text"
               className="size-8! shrink-0 rounded-sm! p-0! text-light! transition hover:bg-white/10! hover:text-white! focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
@@ -232,7 +255,12 @@ function SidebarContent({
         onNavigate={onNavigate}
       />
       <InstallButton />
-      <SidebarProfile user={user} onLogout={onLogout} showLogout={showLogout} />
+      <SidebarProfile
+        user={user}
+        onLogout={onLogout}
+        onNavigate={onNavigate}
+        showLogout={showLogout}
+      />
     </div>
   );
 }

@@ -26,6 +26,9 @@ import type {
 
 import type {
   CreateUserDto,
+  ProfileDetailsResponseDto,
+  UpdateProfileDetailsDto,
+  UpdateProfileDto,
   UpdateUserDto,
   UserControllerFindAllParams,
   UserFindOneResponseDto,
@@ -248,7 +251,381 @@ export function useUserControllerFindAll<TData = Awaited<ReturnType<typeof userC
 
 
 
-export const getUserControllerFindOneUrl = (id: string,) => {
+export const getUserControllerGetProfileUrl = () => {
+
+
+
+
+  return `/api/user/profile`
+}
+
+/**
+ * @summary Get the signed-in user profile
+ */
+export const userControllerGetProfile = async ( options?: Parameters<typeof customInstance>[1]): Promise<UserFindOneResponseDto> => {
+
+  return customInstance<UserFindOneResponseDto>(getUserControllerGetProfileUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getUserControllerGetProfileQueryKey = () => {
+    return [
+    `/api/user/profile`
+    ] as const;
+    }
+
+
+export const getUserControllerGetProfileQueryOptions = <TData = Awaited<ReturnType<typeof userControllerGetProfile>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof userControllerGetProfile>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getUserControllerGetProfileQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof userControllerGetProfile>>> = ({ signal }) => userControllerGetProfile({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof userControllerGetProfile>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type UserControllerGetProfileQueryResult = NonNullable<Awaited<ReturnType<typeof userControllerGetProfile>>>
+export type UserControllerGetProfileQueryError = unknown
+
+
+export function useUserControllerGetProfile<TData = Awaited<ReturnType<typeof userControllerGetProfile>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof userControllerGetProfile>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof userControllerGetProfile>>,
+          TError,
+          Awaited<ReturnType<typeof userControllerGetProfile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useUserControllerGetProfile<TData = Awaited<ReturnType<typeof userControllerGetProfile>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof userControllerGetProfile>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof userControllerGetProfile>>,
+          TError,
+          Awaited<ReturnType<typeof userControllerGetProfile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useUserControllerGetProfile<TData = Awaited<ReturnType<typeof userControllerGetProfile>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof userControllerGetProfile>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get the signed-in user profile
+ */
+
+export function useUserControllerGetProfile<TData = Awaited<ReturnType<typeof userControllerGetProfile>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof userControllerGetProfile>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getUserControllerGetProfileQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getUserControllerUpdateProfileUrl = () => {
+
+
+
+
+  return `/api/user/profile`
+}
+
+/**
+ * @summary Update the signed-in user profile
+ */
+export const userControllerUpdateProfile = async (updateProfileDto: UpdateProfileDto, options?: Parameters<typeof customInstance>[1]): Promise<UserFindOneResponseDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customInstance<UserFindOneResponseDto>(getUserControllerUpdateProfileUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateProfileDto)
+  }
+);}
+
+
+
+
+
+export const getUserControllerUpdateProfileMutationKey = () => ['userControllerUpdateProfile'] as const;
+
+export const getUserControllerUpdateProfileMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof userControllerUpdateProfile>>, TError,UserControllerUpdateProfileMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof userControllerUpdateProfile>>, TError,UserControllerUpdateProfileMutationVariables, TContext> => {
+
+const mutationKey = getUserControllerUpdateProfileMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof userControllerUpdateProfile>>, UserControllerUpdateProfileMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  userControllerUpdateProfile(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UserControllerUpdateProfileMutationResult = NonNullable<Awaited<ReturnType<typeof userControllerUpdateProfile>>>
+    export type UserControllerUpdateProfileMutationBody = UpdateProfileDto
+    export type UserControllerUpdateProfileMutationError = void
+    export type UserControllerUpdateProfileMutationVariables = {data: UpdateProfileDto}
+
+    /**
+ * @summary Update the signed-in user profile
+ */
+export const useUserControllerUpdateProfile = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof userControllerUpdateProfile>>, TError,UserControllerUpdateProfileMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof userControllerUpdateProfile>>,
+        TError,
+        UserControllerUpdateProfileMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUserControllerUpdateProfileMutationOptions(options), queryClient);
+    }
+    export const getUserControllerGetProfileDetailsUrl = () => {
+
+
+
+
+  return `/api/user/profile/details`
+}
+
+/**
+ * @summary Get the signed-in user role-specific profile details
+ */
+export const userControllerGetProfileDetails = async ( options?: Parameters<typeof customInstance>[1]): Promise<ProfileDetailsResponseDto> => {
+
+  return customInstance<ProfileDetailsResponseDto>(getUserControllerGetProfileDetailsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getUserControllerGetProfileDetailsQueryKey = () => {
+    return [
+    `/api/user/profile/details`
+    ] as const;
+    }
+
+
+export const getUserControllerGetProfileDetailsQueryOptions = <TData = Awaited<ReturnType<typeof userControllerGetProfileDetails>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof userControllerGetProfileDetails>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getUserControllerGetProfileDetailsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof userControllerGetProfileDetails>>> = ({ signal }) => userControllerGetProfileDetails({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof userControllerGetProfileDetails>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type UserControllerGetProfileDetailsQueryResult = NonNullable<Awaited<ReturnType<typeof userControllerGetProfileDetails>>>
+export type UserControllerGetProfileDetailsQueryError = unknown
+
+
+export function useUserControllerGetProfileDetails<TData = Awaited<ReturnType<typeof userControllerGetProfileDetails>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof userControllerGetProfileDetails>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof userControllerGetProfileDetails>>,
+          TError,
+          Awaited<ReturnType<typeof userControllerGetProfileDetails>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useUserControllerGetProfileDetails<TData = Awaited<ReturnType<typeof userControllerGetProfileDetails>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof userControllerGetProfileDetails>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof userControllerGetProfileDetails>>,
+          TError,
+          Awaited<ReturnType<typeof userControllerGetProfileDetails>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useUserControllerGetProfileDetails<TData = Awaited<ReturnType<typeof userControllerGetProfileDetails>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof userControllerGetProfileDetails>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get the signed-in user role-specific profile details
+ */
+
+export function useUserControllerGetProfileDetails<TData = Awaited<ReturnType<typeof userControllerGetProfileDetails>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof userControllerGetProfileDetails>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getUserControllerGetProfileDetailsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getUserControllerUpdateProfileDetailsUrl = () => {
+
+
+
+
+  return `/api/user/profile/details`
+}
+
+/**
+ * @summary Update the signed-in user role-specific profile details
+ */
+export const userControllerUpdateProfileDetails = async (updateProfileDetailsDto: UpdateProfileDetailsDto, options?: Parameters<typeof customInstance>[1]): Promise<ProfileDetailsResponseDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customInstance<ProfileDetailsResponseDto>(getUserControllerUpdateProfileDetailsUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateProfileDetailsDto)
+  }
+);}
+
+
+
+
+
+export const getUserControllerUpdateProfileDetailsMutationKey = () => ['userControllerUpdateProfileDetails'] as const;
+
+export const getUserControllerUpdateProfileDetailsMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof userControllerUpdateProfileDetails>>, TError,UserControllerUpdateProfileDetailsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof userControllerUpdateProfileDetails>>, TError,UserControllerUpdateProfileDetailsMutationVariables, TContext> => {
+
+const mutationKey = getUserControllerUpdateProfileDetailsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof userControllerUpdateProfileDetails>>, UserControllerUpdateProfileDetailsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  userControllerUpdateProfileDetails(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UserControllerUpdateProfileDetailsMutationResult = NonNullable<Awaited<ReturnType<typeof userControllerUpdateProfileDetails>>>
+    export type UserControllerUpdateProfileDetailsMutationBody = UpdateProfileDetailsDto
+    export type UserControllerUpdateProfileDetailsMutationError = void
+    export type UserControllerUpdateProfileDetailsMutationVariables = {data: UpdateProfileDetailsDto}
+
+    /**
+ * @summary Update the signed-in user role-specific profile details
+ */
+export const useUserControllerUpdateProfileDetails = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof userControllerUpdateProfileDetails>>, TError,UserControllerUpdateProfileDetailsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof userControllerUpdateProfileDetails>>,
+        TError,
+        UserControllerUpdateProfileDetailsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUserControllerUpdateProfileDetailsMutationOptions(options), queryClient);
+    }
+    export const getUserControllerFindOneUrl = (id: string,) => {
 
 
 

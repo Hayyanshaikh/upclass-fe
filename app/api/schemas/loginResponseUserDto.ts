@@ -14,6 +14,8 @@ export interface LoginResponseUserDto {
   email: string;
   /** @nullable */
   phone?: string | null;
+  /** @nullable */
+  imageUrl?: string | null;
   roleId?: string;
   role?: RoleSummaryDto;
   isActive: boolean;
