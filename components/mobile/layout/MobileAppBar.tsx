@@ -48,22 +48,13 @@ export default function MobileAppBar() {
     <>
       <header className="shrink-0 rounded-b-2xl bg-primary px-4 pt-[env(safe-area-inset-top)] text-background">
         <div className="flex items-center gap-3 py-4">
-          {isPlatformUser ? (
-            <span
-              aria-hidden="true"
-              className="flex size-11 shrink-0 items-center justify-center rounded-md border border-background/25 bg-background/10 text-sm font-extrabold"
-            >
-              {initials || <LuUserRound size={20} />}
-            </span>
-          ) : (
-            <IconButton
-              href="/settings"
-              label="Open profile and settings"
-              className="size-11 text-sm font-extrabold"
-            >
-              {initials || <LuUserRound size={20} aria-hidden="true" />}
-            </IconButton>
-          )}
+          <IconButton
+            href="/profile"
+            label="Open profile"
+            className="size-11 text-sm font-extrabold"
+          >
+            {initials || <LuUserRound size={20} aria-hidden="true" />}
+          </IconButton>
 
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium text-light">
