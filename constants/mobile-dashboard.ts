@@ -59,28 +59,28 @@ export const quickActions: NavItem[] = [
 
 export const platformQuickActions: NavItem[] = [
   {
-    label: "Schools",
-    href: "/schools",
+    label: "Add School",
+    href: "/schools/add",
     icon: LuSchool,
-    permission: "schools.view",
+    permission: "schools.create",
     platformOnly: true,
   },
   {
-    label: "Plans",
+    label: "Create Plan",
     href: "/plans",
     icon: LuPackage,
-    permission: "plans.view",
+    permission: "plans.create",
     platformOnly: true,
   },
   {
-    label: "Requests",
+    label: "Subscriptions",
     href: "/subscription-requests",
     icon: LuInbox,
     permission: "subscriptions.view",
     platformOnly: true,
   },
   {
-    label: "Users",
+    label: "Manage Users",
     href: "/users",
     icon: LuUserCog,
     permission: "users.view",
