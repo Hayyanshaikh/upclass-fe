@@ -7,6 +7,18 @@ const tones = {
   warning: "bg-secondary/20 text-warning",
 };
 
+const valueSizes = {
+  short: "text-base",
+  medium: "text-sm",
+  long: "text-[11px]",
+};
+
+function valueSizeClass(value: string) {
+  if (value.length > 8) return valueSizes.long;
+  if (value.length > 5) return valueSizes.medium;
+  return valueSizes.short;
+}
+
 export default function MetricTile({
   label,
   value,
@@ -14,16 +26,18 @@ export default function MetricTile({
   tone,
 }: MobileMetric) {
   return (
-    <div className="min-w-0 rounded-lg border border-border bg-background p-3">
+    <div className="min-w-0 rounded-lg border border-border bg-background p-2.5">
       <span
-        className={`mb-2 flex size-7 items-center justify-center rounded-sm ${tones[tone]}`}
+        className={`flex size-6 items-center justify-center rounded-sm ${tones[tone]}`}
       >
-        <Icon size={15} aria-hidden="true" />
+        <Icon size={13} aria-hidden="true" />
       </span>
-      <p className="text-lg leading-tight font-extrabold tabular-nums text-dark">
+      <p
+        className={`mt-1.5 leading-none font-extrabold whitespace-nowrap tabular-nums text-dark ${valueSizeClass(value)}`}
+      >
         {value}
       </p>
-      <p className="mt-0.5 text-xs leading-4 font-semibold text-gray">
+      <p className="mt-1 text-[11px] leading-4 font-semibold text-gray">
         {label}
       </p>
     </div>
