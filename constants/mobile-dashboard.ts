@@ -1,8 +1,6 @@
 import {
-  LuBanknote,
   LuBookOpen,
   LuCalendarClock,
-  LuCircleCheck,
   LuInbox,
   LuLayers,
   LuLayoutGrid,
@@ -10,11 +8,9 @@ import {
   LuSchool,
   LuStar,
   LuUserCog,
-  LuUserPlus,
   LuUserRound,
   LuUsers,
 } from "react-icons/lu";
-import type { MobileActivity } from "@/types/mobile-dashboard";
 import type { NavItem } from "@/types/menu";
 
 export const quickActions: NavItem[] = [
@@ -92,32 +88,5 @@ export const platformQuickActions: NavItem[] = [
     icon: LuStar,
     permission: "roles.view",
     platformOnly: true,
-  },
-];
-
-export const recentActivities: MobileActivity[] = [
-  {
-    id: "fee",
-    title: "Fee payment received",
-    meta: "Ayesha Khan · Class 6-B · Rs. 12,500",
-    time: "9:24",
-    icon: LuBanknote,
-    tone: "success",
-  },
-  {
-    id: "enrolled",
-    title: "New student enrolled",
-    meta: "Hamza Ali · Class 8-A",
-    time: "8:40",
-    icon: LuUserPlus,
-    tone: "info",
-  },
-  {
-    id: "leave",
-    title: "Leave request approved",
-    meta: "Bilal Ahmed · Sick leave",
-    time: "8:05",
-    icon: LuCircleCheck,
-    tone: "warning",
   },
 ];

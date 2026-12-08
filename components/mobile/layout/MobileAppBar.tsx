@@ -4,9 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Cookies from "js-cookie";
 import {
-  LuBell,
   LuCrown,
-  LuInbox,
   LuLogOut,
   LuSchool,
   LuUserRound,
@@ -77,6 +75,7 @@ export default function MobileAppBar() {
             )}
           </div>
 
+          {/* Notices / subscription requests icon hidden per request
           {isPlatformUser ? (
             <IconButton
               href="/subscription-requests"
@@ -94,6 +93,7 @@ export default function MobileAppBar() {
               <span className="absolute top-2 right-2 size-2 rounded-full bg-secondary ring-2 ring-primary" />
             </IconButton>
           )}
+          */}
 
           <IconButton label="Log out" onClick={() => setLogoutOpen(true)}>
             <LuLogOut size={20} aria-hidden="true" />

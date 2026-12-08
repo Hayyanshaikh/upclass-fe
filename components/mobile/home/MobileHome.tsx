@@ -1,11 +1,7 @@
 "use client";
 
-import HomeStats from "@/components/mobile/home/HomeStats";
-import QuickActions from "@/components/mobile/home/QuickActions";
-import AttendanceOverview from "@/components/mobile/home/AttendanceOverview";
-import PendingLeaveRequests from "@/components/mobile/home/PendingLeaveRequests";
-import UpcomingTimetable from "@/components/mobile/home/UpcomingTimetable";
 import MobilePlatformDashboard from "@/components/mobile/dashboard/MobilePlatformDashboard";
+import MobileSchoolDashboard from "@/components/mobile/dashboard/MobileSchoolDashboard";
 import { useStorageStore } from "@/stores/storage";
 import type { LoginResponseUserDto } from "@/app/api/schemas";
 
@@ -19,17 +15,7 @@ export default function MobileHome() {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="sr-only">Dashboard</h1>
-      {isPlatformUser ? (
-        <MobilePlatformDashboard />
-      ) : (
-        <>
-          <HomeStats />
-          <QuickActions />
-          <AttendanceOverview />
-          <PendingLeaveRequests />
-          <UpcomingTimetable />
-        </>
-      )}
+      {isPlatformUser ? <MobilePlatformDashboard /> : <MobileSchoolDashboard />}
     </div>
   );
 }
