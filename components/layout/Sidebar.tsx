@@ -18,6 +18,7 @@ import { useUserControllerFindOne } from "@/app/api/endpoints";
 import { NavItem } from "@/types/menu";
 import InstallButton from "@/components/ui/InstallButton";
 import { usePendingLeaveRequestCount } from "@/hooks/usePendingLeaveRequestCount";
+import { useProfileImage } from "@/hooks/useProfileImage";
 import {
   getSubscriptionModules,
   isNavItemAllowed,
@@ -178,6 +179,9 @@ function SidebarProfile({
   onNavigate?: () => void;
   showLogout?: boolean;
 }) {
+  const profileImage = useProfileImage();
+  const firstLetter = user?.name?.trim().charAt(0).toUpperCase();
+
   return (
     <div className="mt-2 flex shrink-0 items-center gap-1.5 border-t border-border-light px-2 pt-3">
       <Link
@@ -190,9 +194,9 @@ function SidebarProfile({
           className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-light text-sm font-bold text-primary"
           aria-hidden="true"
         >
-          {user?.imageUrl ? (
+          {profileImage ? (
             <Image
-              src={user.imageUrl}
+              src={profileImage}
               alt=""
               width={32}
               height={32}
@@ -200,7 +204,7 @@ function SidebarProfile({
               className="size-full object-cover"
             />
           ) : (
-            user?.name?.charAt(0)
+            firstLetter
           )}
         </span>
         <span className="min-w-0 text-xs leading-4">
