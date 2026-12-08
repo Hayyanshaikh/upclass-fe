@@ -8,6 +8,7 @@ import Button from "@/components/ui/Button";
 import StatusBadge from "@/components/ui/StatusBadge";
 import MobileConfirmDialog from "@/components/mobile/dialogs/MobileConfirmDialog";
 import MobileFeedbackDialog from "@/components/mobile/dialogs/MobileFeedbackDialog";
+import MobileAssignSubscriptionForm from "@/components/mobile/forms/MobileAssignSubscriptionForm";
 import MobileSchoolForm from "@/components/mobile/forms/MobileSchoolForm";
 import MobileIconButton from "@/components/mobile/ui/MobileIconButton";
 import MobileList from "@/components/mobile/ui/MobileList";
@@ -79,9 +80,12 @@ function SchoolCardBody({ school }: { school: SchoolDto }) {
 export default function MobileSchools() {
   const { canCreate, canDelete, canEdit, canView } =
     useRolePermission("schools");
+  const { canEdit: canAssignSubscription } =
+    useRolePermission("subscriptions");
 
   const [rows, setRows] = useState<SchoolDto[]>([]);
   const [selectedSchool, setSelectedSchool] = useState<SchoolDto | null>(null);
+  const [assignSchool, setAssignSchool] = useState<SchoolDto | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [formSchoolId, setFormSchoolId] = useState<string | null>(null);
   const [schoolToDelete, setSchoolToDelete] = useState<SchoolDto | null>(null);
@@ -312,7 +316,30 @@ export default function MobileSchools() {
           </dl>
         )}
 
-        <div className="mt-4 flex gap-2">
+        <div className="mt-4 flex flex-col gap-2">
+          {canEdit && (
+            <Button
+              fullWidth
+              onClick={() => {
+                if (selectedSchool) openEditForm(selectedSchool);
+              }}
+            >
+              Edit school
+            </Button>
+          )}
+          {canAssignSubscription && (
+            <Button
+              variant="secondary"
+              fullWidth
+              onClick={() => {
+                if (!selectedSchool) return;
+                setAssignSchool(selectedSchool);
+                setSelectedSchool(null);
+              }}
+            >
+              Change plan
+            </Button>
+          )}
           {canDelete && (
             <Button
               variant="secondary"
@@ -327,17 +354,7 @@ export default function MobileSchools() {
               Delete
             </Button>
           )}
-          {canEdit && (
-            <Button
-              fullWidth
-              onClick={() => {
-                if (selectedSchool) openEditForm(selectedSchool);
-              }}
-            >
-              Edit school
-            </Button>
-          )}
-          {!canEdit && !canDelete && (
+          {!canEdit && !canAssignSubscription && !canDelete && (
             <Button
               variant="secondary"
               fullWidth
@@ -355,6 +372,19 @@ export default function MobileSchools() {
         onClose={() => setFormOpen(false)}
         onSaved={handleSaved}
       />
+
+      {assignSchool && (
+        <MobileAssignSubscriptionForm
+          school={assignSchool}
+          onClose={() => setAssignSchool(null)}
+          onAssigned={() => refetch()}
+          onSuccess={(message) => {
+            setAssignSchool(null);
+            setFeedback({ tone: "success", message });
+            if (page > 1) setPage(1);
+          }}
+        />
+      )}
 
       <MobileConfirmDialog
         open={schoolToDelete !== null}
