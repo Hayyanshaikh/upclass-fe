@@ -18,14 +18,15 @@ if (firebaseConfigParam) {
     firebase.initializeApp(firebaseConfig);
 
     firebase.messaging().onBackgroundMessage((payload) => {
-      const title = payload.notification?.title ?? "Upclass";
-      const body = payload.notification?.body ?? "";
-      const linkUrl = payload.data?.linkUrl ?? "/notifications";
+      // The SDK already displays notification messages itself (and still calls
+      // this handler) — showing again would duplicate the OS notification.
+      // Only data-only messages need a manual display.
+      if (payload.notification) return;
 
-      self.registration.showNotification(title, {
-        body,
+      self.registration.showNotification(payload.data?.title ?? "Upclass", {
+        body: payload.data?.body ?? "",
         icon: "/icons/icon-192.png",
-        data: { linkUrl },
+        data: { linkUrl: payload.data?.linkUrl ?? "/notifications" },
       });
     });
   } catch (error) {
