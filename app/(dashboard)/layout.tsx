@@ -7,6 +7,8 @@ import SubscriptionSync from "@/components/layout/SubscriptionSync";
 import ModuleGuard from "@/components/layout/ModuleGuard";
 import MobileAppBar from "@/components/mobile/layout/MobileAppBar";
 import MobileBottomNav from "@/components/mobile/layout/MobileBottomNav";
+import ForegroundNotificationPopup from "@/components/notifications/ForegroundNotificationPopup";
+import PushPermissionPrompt from "@/components/notifications/PushPermissionPrompt";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import Loader from "@/components/ui/Loader";
 
@@ -27,6 +29,8 @@ export default function DashboardLayout({ children }: LayoutProps) {
           <ModuleGuard>{children}</ModuleGuard>
         </main>
         <MobileBottomNav />
+        <ForegroundNotificationPopup />
+        <PushPermissionPrompt />
       </div>
     );
   }
@@ -42,6 +46,8 @@ export default function DashboardLayout({ children }: LayoutProps) {
           <ModuleGuard>{children}</ModuleGuard>
         </main>
       </div>
+      <ForegroundNotificationPopup />
+      <PushPermissionPrompt />
     </div>
   );
 }

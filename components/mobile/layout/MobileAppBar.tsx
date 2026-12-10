@@ -10,6 +10,7 @@ import {
   LuUserRound,
 } from "react-icons/lu";
 import MobileConfirmDialog from "@/components/mobile/dialogs/MobileConfirmDialog";
+import MobileNotificationsBell from "@/components/mobile/notifications/MobileNotificationsBell";
 import IconButton from "@/components/mobile/ui/MobileIconButton";
 import { useProfileImage } from "@/hooks/useProfileImage";
 import { useStorageStore } from "@/stores/storage";
@@ -85,25 +86,7 @@ export default function MobileAppBar() {
             )}
           </div>
 
-          {/* Notices / subscription requests icon hidden per request
-          {isPlatformUser ? (
-            <IconButton
-              href="/subscription-requests"
-              label="View subscription requests"
-            >
-              <LuInbox size={20} aria-hidden="true" />
-            </IconButton>
-          ) : (
-            <IconButton
-              href="/notices"
-              label="View notices"
-              className="relative"
-            >
-              <LuBell size={20} aria-hidden="true" />
-              <span className="absolute top-2 right-2 size-2 rounded-full bg-secondary ring-2 ring-primary" />
-            </IconButton>
-          )}
-          */}
+          <MobileNotificationsBell />
 
           <IconButton label="Log out" onClick={() => setLogoutOpen(true)}>
             <LuLogOut size={20} aria-hidden="true" />

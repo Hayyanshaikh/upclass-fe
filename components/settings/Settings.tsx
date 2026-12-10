@@ -154,18 +154,18 @@ export default function Settings() {
     //     <RolesUsersTab registerTab={registerTab} schoolId={schoolId} />
     //   ),
     // },
-    // {
-    //   key: "notifications",
-    //   label: "Notifications",
-    //   children: (
-    //     <NotificationsTab
-    //       registerTab={registerTab}
-    //       schoolId={schoolId}
-    //       onSave={saveSettings}
-    //       isSaving={isSaving}
-    //     />
-    //   ),
-    // },
+    {
+      key: "notifications",
+      label: "Notifications",
+      children: (
+        <NotificationsTab
+          registerTab={registerTab}
+          schoolId={schoolId}
+          onSave={saveSettings}
+          isSaving={isSaving}
+        />
+      ),
+    },
   ];
 
   return (
