@@ -172,6 +172,13 @@ export default function TeacherAttendanceReport() {
         Retry
       </Button>
     </div>
+  ) : data?.warning ? (
+    <div
+      role="status"
+      className="rounded-md border border-warning/40 bg-warning/10 px-4 py-3 text-sm font-medium text-warning"
+    >
+      {data.warning}
+    </div>
   ) : undefined;
 
   return (

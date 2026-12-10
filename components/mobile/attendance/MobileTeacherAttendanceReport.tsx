@@ -157,6 +157,15 @@ export default function MobileTeacherAttendanceReport() {
         </MobileIconButton>
       </div>
 
+      {data?.warning && (
+        <p
+          role="status"
+          className="rounded-md bg-warning/10 px-3 py-2 text-xs font-semibold text-warning"
+        >
+          {data.warning}
+        </p>
+      )}
+
       <MobileList
         items={rows}
         rowKey={(row) => row.teacherId}
