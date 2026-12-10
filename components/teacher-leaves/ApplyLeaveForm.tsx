@@ -8,7 +8,7 @@ import type { UploadFile } from "antd/es/upload/interface";
 import { LuInfo } from "react-icons/lu";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
-import DatePicker from "@/components/ui/DatePicker";
+import DateRangePicker from "@/components/ui/DateRangePicker";
 import FileUpload from "@/components/ui/FileUpload";
 import Input from "@/components/ui/Input";
 import SectionCard from "@/components/ui/SectionCard";
@@ -21,6 +21,7 @@ import {
   useLeaveRequestsControllerCreate,
   useLeaveRequestsControllerMyBalance,
 } from "@/app/api/endpoints";
+import { LeaveRequestDtoStatus } from "@/app/api/schemas";
 import { useTeacherDropdown } from "@/hooks/useTeacherDropdown";
 import {
   getLeaveRequestErrorMessage,
@@ -30,9 +31,7 @@ import { handleImageUpload } from "@/utils/handle-image-upload";
 
 type ApplyLeaveFormValues = {
   leavePolicyId: string;
-  fromDate?: Dayjs;
-  toDate?: Dayjs;
-  totalDays?: string;
+  dateRange?: [Dayjs | null, Dayjs | null] | null;
   halfDay?: boolean;
   reason: string;
   contact?: string;
@@ -42,10 +41,11 @@ type ApplyLeaveFormValues = {
 
 function requestDaysOf(
   halfDay: boolean | undefined,
-  fromDate?: Dayjs,
-  toDate?: Dayjs,
+  dateRange?: [Dayjs | null, Dayjs | null] | null,
 ) {
   if (halfDay) return 0.5;
+  const fromDate = dateRange?.[0];
+  const toDate = dateRange?.[1];
   if (!fromDate || !toDate) return 1;
   return Math.max(
     1,
@@ -91,11 +91,7 @@ export default function ApplyLeaveForm() {
   const selectedBalance = balanceRows.find(
     (balance) => balance.leavePolicyId === values.leavePolicyId,
   );
-  const requestDays = requestDaysOf(
-    values.halfDay,
-    values.fromDate,
-    values.toDate,
-  );
+  const requestDays = requestDaysOf(values.halfDay, values.dateRange);
   const insufficientBalance =
     selectedBalance !== undefined && requestDays > selectedBalance.remainingDays;
 
@@ -103,33 +99,27 @@ export default function ApplyLeaveForm() {
     _: Partial<ApplyLeaveFormValues>,
     allValues: ApplyLeaveFormValues,
   ) {
-    const nextValues = { ...allValues };
-    nextValues.totalDays = leaveRequestDaysLabel(
-      requestDaysOf(nextValues.halfDay, nextValues.fromDate, nextValues.toDate),
-    );
-    setValues(nextValues);
-    form.setFieldValue("totalDays", nextValues.totalDays);
+    setValues({ ...allValues });
   }
 
   async function handleSubmit(submitted: ApplyLeaveFormValues) {
     if (isSaving) return;
-    if (!submitted.fromDate || !submitted.toDate) return;
+    const fromDate = submitted.dateRange?.[0];
+    const toDate = submitted.dateRange?.[1];
+    if (!fromDate || !toDate) return;
 
-    if (submitted.toDate.isBefore(submitted.fromDate, "day")) {
+    if (toDate.isBefore(fromDate, "day")) {
       form.setFields([
         {
-          name: "toDate",
-          errors: ["To date must be on or after the from date"],
+          name: "dateRange",
+          errors: ["End date must be on or after the start date"],
         },
       ]);
       return;
     }
-    if (
-      submitted.halfDay &&
-      !submitted.toDate.isSame(submitted.fromDate, "day")
-    ) {
+    if (submitted.halfDay && !toDate.isSame(fromDate, "day")) {
       form.setFields([
-        { name: "toDate", errors: ["Half day leave must be for one date"] },
+        { name: "dateRange", errors: ["Half day leave must be for one date"] },
       ]);
       return;
     }
@@ -137,11 +127,7 @@ export default function ApplyLeaveForm() {
     const balance = balanceRows.find(
       (item) => item.leavePolicyId === submitted.leavePolicyId,
     );
-    const days = requestDaysOf(
-      submitted.halfDay,
-      submitted.fromDate,
-      submitted.toDate,
-    );
+    const days = requestDaysOf(submitted.halfDay, submitted.dateRange);
 
     if (balance && balance.remainingDays <= 0) {
       setErrorMessage(`No ${balance.leaveType} balance is left for this year.`);
@@ -169,11 +155,11 @@ export default function ApplyLeaveForm() {
           attachments.push({ name: file.name, url: uploaded.url });
       }
 
-      await createRequest({
+      const response = await createRequest({
         data: {
           leavePolicyId: submitted.leavePolicyId,
-          fromDate: submitted.fromDate.format("YYYY-MM-DD"),
-          toDate: submitted.toDate.format("YYYY-MM-DD"),
+          fromDate: fromDate.format("YYYY-MM-DD"),
+          toDate: toDate.format("YYYY-MM-DD"),
           isHalfDay: Boolean(submitted.halfDay),
           reason: submitted.reason.trim(),
           contactDuringLeave: submitted.contact?.trim() || undefined,
@@ -183,7 +169,9 @@ export default function ApplyLeaveForm() {
       });
 
       setSuccessMessage(
-        "Your leave request was submitted and is waiting for approval.",
+        response.data.status === LeaveRequestDtoStatus.APPROVED
+          ? "Your leave request was approved automatically."
+          : "Your leave request was submitted and is waiting for approval.",
       );
     } catch (error) {
       setErrorMessage(
@@ -239,7 +227,7 @@ export default function ApplyLeaveForm() {
       <Form<ApplyLeaveFormValues>
         form={form}
         layout="vertical"
-        initialValues={{ totalDays: "1 day" }}
+        initialValues={{}}
         onValuesChange={handleValuesChange}
         onFinish={handleSubmit}
         className="flex flex-col gap-5"
@@ -257,14 +245,11 @@ export default function ApplyLeaveForm() {
                   isRequird
                   loading={isBalanceLoading}
                 />
-                <DatePicker name="fromDate" label="From date" isRequird />
-                <DatePicker
-                  name="toDate"
-                  label="To date"
+                <DateRangePicker
+                  name="dateRange"
+                  label="Leave dates"
                   isRequird
-                  minDate={values.fromDate}
                 />
-                <Input name="totalDays" label="Total days" disabled />
                 <div className="sm:col-span-2">
                   <Checkbox name="halfDay" label="Half day" />
                 </div>

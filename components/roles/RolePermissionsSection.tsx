@@ -57,6 +57,9 @@ export default function RolePermissionsSection({
   disabled,
 }: RolePermissionsSectionProps) {
   const [search, setSearch] = useState("");
+  const [collapsedGroups, setCollapsedGroups] = useState<
+    Record<string, boolean>
+  >({});
 
   const groups = groupPermissions(permissions);
   // Filter modules based on search term (module name only)
@@ -76,6 +79,9 @@ export default function RolePermissionsSection({
   ).length;
   const allVisibleSelected =
     visibleKeys.length > 0 && selectedVisibleCount === visibleKeys.length;
+  const allGroupsCollapsed =
+    filteredGroups.length > 0 &&
+    filteredGroups.every((group) => collapsedGroups[group.name]);
 
   function setKeysSelection(keys: string[], selected: boolean) {
     if (selected) {
@@ -113,6 +119,20 @@ export default function RolePermissionsSection({
           Permissions
         </h2>
         <div className="flex flex-wrap items-center justify-end gap-3">
+          <Switch
+            checked={allGroupsCollapsed}
+            label="Collapse all"
+            disabled={filteredGroups.length === 0}
+            onChange={(collapsed) =>
+              setCollapsedGroups(
+                collapsed
+                  ? Object.fromEntries(
+                      filteredGroups.map((group) => [group.name, true]),
+                    )
+                  : {},
+              )
+            }
+          />
           <Switch
             checked={allVisibleSelected}
             label="Select all permissions"
@@ -156,7 +176,15 @@ export default function RolePermissionsSection({
           return (
             <details
               key={group.name}
-              open={search.length > 0}
+              open={term.length > 0 || !collapsedGroups[group.name]}
+              onToggle={(event) => {
+                if (term.length > 0) return;
+                const isOpen = event.currentTarget.open;
+                setCollapsedGroups((current) => ({
+                  ...current,
+                  [group.name]: !isOpen,
+                }));
+              }}
               // open={group.name === "People"}
               className="group overflow-hidden rounded-lg border border-border bg-background"
             >

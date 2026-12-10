@@ -59,12 +59,8 @@ export default function MyPlanPage() {
   const selectedStatus = Form.useWatch("status", form) ?? "ACTIVE";
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const { user, school } = useSchoolSubscription();
+  const { school } = useSchoolSubscription();
   const { canCreate } = useRolePermission("subscriptions");
-  const canLookupPlans =
-    user?.role?.permissions?.some(
-      (permission) => permission.key === "plans.lookup",
-    ) ?? false;
 
   const {
     data: planResponse,
@@ -87,9 +83,9 @@ export default function MyPlanPage() {
     { query: { enabled: Boolean(school?.id) } },
   );
   const { data: plansResponse, isLoading: isLoadingPlans } =
-    usePlansControllerLookup({ query: { enabled: canLookupPlans } });
+    usePlansControllerLookup({ query: { enabled: Boolean(school?.id) } });
   const { data: catalogResponse } = usePlansControllerModuleCatalog({
-    query: { enabled: canLookupPlans },
+    query: { enabled: Boolean(school?.id) },
   });
   const { mutateAsync: createRequest, isPending: isSubmitting } =
     useSubscriptionsControllerCreateRequest();

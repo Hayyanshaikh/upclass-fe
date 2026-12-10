@@ -18,6 +18,7 @@ import {
   useLeaveRequestsControllerCreate,
   useLeaveRequestsControllerMyBalance,
 } from "@/app/api/endpoints";
+import { LeaveRequestDtoStatus } from "@/app/api/schemas";
 import {
   getLeaveRequestErrorMessage,
   leaveRequestDaysLabel,
@@ -205,7 +206,7 @@ export default function MobileApplyLeaveForm({
           attachments.push({ name: file.name, url: uploaded.url });
       }
 
-      await createRequest({
+      const response = await createRequest({
         data: {
           leavePolicyId: submitted.leavePolicyId,
           fromDate: submitted.fromDate.format("YYYY-MM-DD"),
@@ -218,7 +219,11 @@ export default function MobileApplyLeaveForm({
         },
       });
 
-      onSaved("Your leave request was submitted and is waiting for approval.");
+      onSaved(
+        response.data.status === LeaveRequestDtoStatus.APPROVED
+          ? "Your leave request was approved automatically."
+          : "Your leave request was submitted and is waiting for approval.",
+      );
     } catch (error) {
       setSubmitError(
         getLeaveRequestErrorMessage(
@@ -261,19 +266,15 @@ export default function MobileApplyLeaveForm({
             loading={balanceQuery.isPending}
           />
 
-          {values.halfDay ? (
-            <DatePicker name="fromDate" label="Leave date" isRequird />
-          ) : (
-            <div className="grid grid-cols-2 gap-3">
-              <DatePicker name="fromDate" label="From date" isRequird />
-              <DatePicker
-                name="toDate"
-                label="To date"
-                isRequird
-                minDate={values.fromDate}
-              />
-            </div>
-          )}
+          <div className="grid grid-cols-2 gap-3">
+            <DatePicker name="fromDate" label="From date" isRequird />
+            <DatePicker
+              name="toDate"
+              label="To date"
+              isRequird
+              minDate={values.fromDate}
+            />
+          </div>
 
           <div className="flex items-center justify-between gap-4 rounded-lg border border-border p-3">
             <div className="min-w-0">

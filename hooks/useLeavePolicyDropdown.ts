@@ -1,9 +1,9 @@
 "use client";
 
-import { useLeavePoliciesControllerFindAll } from "@/app/api/endpoints";
+import { useLeavePoliciesControllerLookup } from "@/app/api/endpoints";
 
 export const useLeavePolicyDropdown = () => {
-  const { data, isLoading, isError } = useLeavePoliciesControllerFindAll();
+  const { data, isLoading, isError } = useLeavePoliciesControllerLookup();
 
   const options = (data?.data ?? []).map((policy) => ({
     label: policy.name,

@@ -76,7 +76,7 @@ export default function RoleForm({ role, onSaved }: RoleFormProps) {
 
       const moduleKey = permission.key.split(".")[0];
 
-      if (moduleKey === "subscriptions" || permission.key === "plans.lookup") {
+      if (moduleKey === "subscriptions") {
         return true;
       }
 

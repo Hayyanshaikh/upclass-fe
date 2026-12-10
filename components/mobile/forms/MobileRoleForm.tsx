@@ -99,6 +99,9 @@ export default function MobileRoleForm({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [permissionKeys, setPermissionKeys] = useState<string[]>([]);
   const [permissionSearch, setPermissionSearch] = useState("");
+  const [collapsedGroups, setCollapsedGroups] = useState<
+    Record<string, boolean>
+  >({});
   const [movingUser, setMovingUser] = useState<LoginResponseUserDto | null>(
     null,
   );
@@ -155,7 +158,7 @@ export default function MobileRoleForm({
 
       const moduleKey = permission.key.split(".")[0];
 
-      if (moduleKey === "subscriptions" || permission.key === "plans.lookup") {
+      if (moduleKey === "subscriptions") {
         return true;
       }
 
@@ -177,6 +180,9 @@ export default function MobileRoleForm({
   const allVisibleSelected =
     visibleKeys.length > 0 &&
     visibleKeys.every((key) => permissionKeys.includes(key));
+  const allGroupsCollapsed =
+    filteredGroups.length > 0 &&
+    filteredGroups.every((group) => collapsedGroups[group.name]);
 
   const assignedUsers = assignedResponse?.data ?? [];
   const assignedTotal = assignedResponse?.total ?? 0;
@@ -188,6 +194,7 @@ export default function MobileRoleForm({
     if (!open) return;
     setSubmitError(null);
     setPermissionSearch("");
+    setCollapsedGroups({});
     setMovingUser(null);
     setMoveError(null);
     setPermissionKeys([]);
@@ -419,16 +426,35 @@ export default function MobileRoleForm({
 
               {role && (
                 <section className="flex flex-col gap-3">
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <h3 className="text-sm font-bold text-dark">Permissions</h3>
-                    <Switch
-                      checked={allVisibleSelected}
-                      label="Select all"
-                      disabled={isPending || visibleKeys.length === 0}
-                      onChange={(checked) =>
-                        setKeysSelection(visibleKeys, checked)
-                      }
-                    />
+                    <div className="flex items-center gap-3">
+                      <Switch
+                        checked={allGroupsCollapsed}
+                        label="Collapse all"
+                        disabled={filteredGroups.length === 0}
+                        onChange={(collapsed) =>
+                          setCollapsedGroups(
+                            collapsed
+                              ? Object.fromEntries(
+                                  filteredGroups.map((group) => [
+                                    group.name,
+                                    true,
+                                  ]),
+                                )
+                              : {},
+                          )
+                        }
+                      />
+                      <Switch
+                        checked={allVisibleSelected}
+                        label="Select all"
+                        disabled={isPending || visibleKeys.length === 0}
+                        onChange={(checked) =>
+                          setKeysSelection(visibleKeys, checked)
+                        }
+                      />
+                    </div>
                   </div>
 
                   <Input
@@ -472,7 +498,17 @@ export default function MobileRoleForm({
                       return (
                         <details
                           key={group.name}
-                          open={permissionSearch.length > 0}
+                          open={
+                            term.length > 0 || !collapsedGroups[group.name]
+                          }
+                          onToggle={(event) => {
+                            if (term.length > 0) return;
+                            const isOpen = event.currentTarget.open;
+                            setCollapsedGroups((current) => ({
+                              ...current,
+                              [group.name]: !isOpen,
+                            }));
+                          }}
                           className="group overflow-hidden rounded-lg border border-border bg-background"
                         >
                           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 text-sm font-bold text-dark [&::-webkit-details-marker]:hidden">
