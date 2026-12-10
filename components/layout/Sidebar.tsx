@@ -9,6 +9,7 @@ import { LuLogOut, LuMenu, LuX } from "react-icons/lu";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import Logo from "@/components/shared/Logo";
+import NotificationBell from "@/components/notifications/NotificationBell";
 import { menuItems } from "@/constants/menu";
 import type { MenuItemProps } from "@/types/sidebar";
 import { useStorageStore } from "@/stores/storage";
@@ -26,14 +27,17 @@ import {
 
 function SidebarHeader({ onNavigate }: { onNavigate?: () => void }) {
   return (
-    <Link
-      href="/"
-      onClick={onNavigate}
-      aria-label="UPCLASS dashboard"
-      className="pb-3 border-b border-border-light mx-1 mb-3 text-white! hover:text-white! focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary"
-    >
-      <Logo size="sm" subtitle="Management System" className="text-sm" />
-    </Link>
+    <div className="mx-1 mb-3 flex items-center gap-2 border-b border-border-light pb-3">
+      <Link
+        href="/"
+        onClick={onNavigate}
+        aria-label="UPCLASS dashboard"
+        className="min-w-0 flex-1 text-white! hover:text-white! focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary"
+      >
+        <Logo size="sm" subtitle="Management System" className="text-sm" />
+      </Link>
+      <NotificationBell />
+    </div>
   );
 }
 

@@ -9,6 +9,7 @@ export * from './leave-policies/leave-policies';
 export * from './leave-policy-settings/leave-policy-settings';
 export * from './leave-requests/leave-requests';
 export * from './mark-attendance/mark-attendance';
+export * from './notifications/notifications';
 export * from './periods/periods';
 export * from './permissions/permissions';
 export * from './plans/plans';
