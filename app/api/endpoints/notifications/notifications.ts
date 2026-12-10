@@ -25,11 +25,14 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  FcmDeviceDeleteResponseDto,
+  FcmDeviceResponseDto,
   NotificationFindOneResponseDto,
   NotificationMarkAllResponseDto,
   NotificationUnreadCountResponseDto,
   NotificationsControllerFindAllParams,
-  NotificationsResponseDto
+  NotificationsResponseDto,
+  RegisterDeviceTokenDto
 } from '../../schemas';
 
 import { customInstance } from '../../axios-instance';
@@ -261,7 +264,167 @@ export function useNotificationsControllerUnreadCount<TData = Awaited<ReturnType
 
 
 
-export const getNotificationsControllerMarkAllReadUrl = () => {
+export const getNotificationsControllerRegisterDeviceUrl = () => {
+
+
+
+
+  return `/api/notifications/devices`
+}
+
+/**
+ * @summary Register an FCM device token for the current user
+ */
+export const notificationsControllerRegisterDevice = async (registerDeviceTokenDto: RegisterDeviceTokenDto, options?: Parameters<typeof customInstance>[1]): Promise<FcmDeviceResponseDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customInstance<FcmDeviceResponseDto>(getNotificationsControllerRegisterDeviceUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(registerDeviceTokenDto)
+  }
+);}
+
+
+
+
+
+export const getNotificationsControllerRegisterDeviceMutationKey = () => ['notificationsControllerRegisterDevice'] as const;
+
+export const getNotificationsControllerRegisterDeviceMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof notificationsControllerRegisterDevice>>, TError,NotificationsControllerRegisterDeviceMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof notificationsControllerRegisterDevice>>, TError,NotificationsControllerRegisterDeviceMutationVariables, TContext> => {
+
+const mutationKey = getNotificationsControllerRegisterDeviceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof notificationsControllerRegisterDevice>>, NotificationsControllerRegisterDeviceMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  notificationsControllerRegisterDevice(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type NotificationsControllerRegisterDeviceMutationResult = NonNullable<Awaited<ReturnType<typeof notificationsControllerRegisterDevice>>>
+    export type NotificationsControllerRegisterDeviceMutationBody = RegisterDeviceTokenDto
+    export type NotificationsControllerRegisterDeviceMutationError = unknown
+    export type NotificationsControllerRegisterDeviceMutationVariables = {data: RegisterDeviceTokenDto}
+
+    /**
+ * @summary Register an FCM device token for the current user
+ */
+export const useNotificationsControllerRegisterDevice = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof notificationsControllerRegisterDevice>>, TError,NotificationsControllerRegisterDeviceMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof notificationsControllerRegisterDevice>>,
+        TError,
+        NotificationsControllerRegisterDeviceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getNotificationsControllerRegisterDeviceMutationOptions(options), queryClient);
+    }
+    export const getNotificationsControllerUnregisterDeviceUrl = (token: string,) => {
+
+
+
+
+  return `/api/notifications/devices/${token}`
+}
+
+/**
+ * @summary Remove an FCM device token of the current user
+ */
+export const notificationsControllerUnregisterDevice = async (token: string, options?: Parameters<typeof customInstance>[1]): Promise<FcmDeviceDeleteResponseDto> => {
+
+  return customInstance<FcmDeviceDeleteResponseDto>(getNotificationsControllerUnregisterDeviceUrl(token),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getNotificationsControllerUnregisterDeviceMutationKey = () => ['notificationsControllerUnregisterDevice'] as const;
+
+export const getNotificationsControllerUnregisterDeviceMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof notificationsControllerUnregisterDevice>>, TError,NotificationsControllerUnregisterDeviceMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof notificationsControllerUnregisterDevice>>, TError,NotificationsControllerUnregisterDeviceMutationVariables, TContext> => {
+
+const mutationKey = getNotificationsControllerUnregisterDeviceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof notificationsControllerUnregisterDevice>>, NotificationsControllerUnregisterDeviceMutationVariables> = (props) => {
+          const {token} = props ?? {};
+
+          return  notificationsControllerUnregisterDevice(token,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type NotificationsControllerUnregisterDeviceMutationResult = NonNullable<Awaited<ReturnType<typeof notificationsControllerUnregisterDevice>>>
+
+    export type NotificationsControllerUnregisterDeviceMutationError = unknown
+    export type NotificationsControllerUnregisterDeviceMutationVariables = {token: string}
+
+    /**
+ * @summary Remove an FCM device token of the current user
+ */
+export const useNotificationsControllerUnregisterDevice = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof notificationsControllerUnregisterDevice>>, TError,NotificationsControllerUnregisterDeviceMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof notificationsControllerUnregisterDevice>>,
+        TError,
+        NotificationsControllerUnregisterDeviceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getNotificationsControllerUnregisterDeviceMutationOptions(options), queryClient);
+    }
+    export const getNotificationsControllerMarkAllReadUrl = () => {
 
 
 

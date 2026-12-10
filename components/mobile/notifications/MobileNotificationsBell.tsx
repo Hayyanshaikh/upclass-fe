@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { LuBell } from "react-icons/lu";
@@ -16,12 +16,15 @@ import {
 } from "@/app/api/endpoints";
 import type { NotificationDto } from "@/app/api/schemas";
 import { useNotificationUnreadCount } from "@/hooks/useNotificationUnreadCount";
+import { usePushNotifications } from "@/hooks/usePushNotifications";
 
 export default function MobileNotificationsBell() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const unreadCount = useNotificationUnreadCount();
+  const { status: pushStatus, isEnabling: isEnablingPush, enablePush } =
+    usePushNotifications();
 
   const listQuery = useNotificationsControllerFindAll(
     { limit: 20, offset: 0 },
@@ -32,6 +35,14 @@ export default function MobileNotificationsBell() {
     useNotificationsControllerMarkAllRead();
 
   const notifications = listQuery.data?.data ?? [];
+
+  useEffect(() => {
+    if (!open) return;
+
+    void queryClient.invalidateQueries({
+      queryKey: getNotificationsControllerUnreadCountQueryKey(),
+    });
+  }, [open, queryClient]);
 
   async function refresh() {
     await listQuery.refetch();
@@ -94,6 +105,19 @@ export default function MobileNotificationsBell() {
                 onClick={handleMarkAll}
               >
                 Mark all read
+              </Button>
+            </div>
+          )}
+
+          {pushStatus === "disabled" && (
+            <div className="flex justify-start">
+              <Button
+                variant="link"
+                className="text-xs!"
+                loading={isEnablingPush}
+                onClick={enablePush}
+              >
+                Enable push notifications
               </Button>
             </div>
           )}

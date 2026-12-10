@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ConfigProvider, Popover } from "antd";
 import { useQueryClient } from "@tanstack/react-query";
@@ -15,12 +15,15 @@ import {
 } from "@/app/api/endpoints";
 import type { NotificationDto } from "@/app/api/schemas";
 import { useNotificationUnreadCount } from "@/hooks/useNotificationUnreadCount";
+import { usePushNotifications } from "@/hooks/usePushNotifications";
 
 export default function NotificationBell() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const unreadCount = useNotificationUnreadCount();
+  const { status: pushStatus, isEnabling: isEnablingPush, enablePush } =
+    usePushNotifications();
 
   const listQuery = useNotificationsControllerFindAll(
     { limit: 6, offset: 0 },
@@ -31,6 +34,14 @@ export default function NotificationBell() {
     useNotificationsControllerMarkAllRead();
 
   const notifications = listQuery.data?.data ?? [];
+
+  useEffect(() => {
+    if (!open) return;
+
+    void queryClient.invalidateQueries({
+      queryKey: getNotificationsControllerUnreadCountQueryKey(),
+    });
+  }, [open, queryClient]);
 
   async function refresh() {
     await listQuery.refetch();
@@ -78,6 +89,19 @@ export default function NotificationBell() {
           </Button>
         )}
       </div>
+
+      {pushStatus === "disabled" && (
+        <div className="pb-2">
+          <Button
+            variant="link"
+            className="text-xs!"
+            loading={isEnablingPush}
+            onClick={enablePush}
+          >
+            Enable push notifications
+          </Button>
+        </div>
+      )}
 
       {listQuery.isPending ? (
         <div className="flex flex-col gap-2" aria-hidden="true">

@@ -1,6 +1,39 @@
 const CACHE_NAME = "upclass-v1";
 
-self.addEventListener("install", (event) => {
+// Firebase is only wired into the worker when the registration URL carries a
+// firebase config, so the app keeps working without push credentials.
+const firebaseConfigParam = new URLSearchParams(self.location.search).get(
+  "firebase",
+);
+
+if (firebaseConfigParam) {
+  try {
+    const firebaseConfig = JSON.parse(firebaseConfigParam);
+
+    importScripts(
+      "https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js",
+      "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js",
+    );
+
+    firebase.initializeApp(firebaseConfig);
+
+    firebase.messaging().onBackgroundMessage((payload) => {
+      const title = payload.notification?.title ?? "Upclass";
+      const body = payload.notification?.body ?? "";
+      const linkUrl = payload.data?.linkUrl ?? "/notifications";
+
+      self.registration.showNotification(title, {
+        body,
+        icon: "/icons/icon-192.png",
+        data: { linkUrl },
+      });
+    });
+  } catch (error) {
+    console.warn("Firebase messaging was not initialised in the worker:", error);
+  }
+}
+
+self.addEventListener("install", () => {
   self.skipWaiting();
 });
 
@@ -23,5 +56,26 @@ self.addEventListener("activate", (event) => {
           ),
         ),
     ]),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+
+  const linkUrl = event.notification.data?.linkUrl ?? "/notifications";
+
+  event.waitUntil(
+    self.clients
+      .matchAll({ type: "window", includeUncontrolled: true })
+      .then((clients) => {
+        for (const client of clients) {
+          if ("focus" in client) {
+            client.navigate(linkUrl);
+            return client.focus();
+          }
+        }
+
+        return self.clients.openWindow(linkUrl);
+      }),
   );
 });
