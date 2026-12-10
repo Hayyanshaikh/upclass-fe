@@ -3,7 +3,6 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import Cookies from "js-cookie";
 import {
   LuCrown,
   LuLogOut,
@@ -15,6 +14,7 @@ import IconButton from "@/components/mobile/ui/MobileIconButton";
 import { useProfileImage } from "@/hooks/useProfileImage";
 import { useStorageStore } from "@/stores/storage";
 import type { LoginResponseUserDto } from "@/app/api/schemas";
+import { revokeSession } from "@/lib/api/auth-session";
 
 export default function MobileAppBar() {
   const router = useRouter();
@@ -32,7 +32,7 @@ export default function MobileAppBar() {
   const firstLetter = name.trim().charAt(0).toUpperCase();
 
   const handleLogout = () => {
-    Cookies.remove("accessToken", { path: "/" });
+    void revokeSession();
     deleteValue("user");
     setLogoutOpen(false);
     router.replace("/login");

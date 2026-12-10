@@ -11,7 +11,7 @@ import { Login } from "@/types/login";
 import { useAuthControllerLogin } from "@/app/api/endpoints";
 import { useStorageStore } from "@/stores/storage";
 import { LoginResponseDto } from "@/app/api/schemas";
-import Cookies from "js-cookie";
+import { persistSessionTokens } from "@/lib/api/auth-session";
 import { useForm } from "antd/es/form/Form";
 
 export default function LoginForm() {
@@ -32,10 +32,7 @@ export default function LoginForm() {
         },
       });
 
-      Cookies.set("accessToken", response.accessToken, {
-        expires: 1,
-        path: "/",
-      });
+      persistSessionTokens(response);
 
       setValue("user", response.user);
 

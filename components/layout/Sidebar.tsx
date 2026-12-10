@@ -5,7 +5,6 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Drawer, Tooltip } from "antd";
-import Cookies from "js-cookie";
 import { LuLogOut, LuMenu, LuX } from "react-icons/lu";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
@@ -18,6 +17,7 @@ import { useUserControllerFindOne } from "@/app/api/endpoints";
 import { NavItem } from "@/types/menu";
 import InstallButton from "@/components/ui/InstallButton";
 import { usePendingLeaveRequestCount } from "@/hooks/usePendingLeaveRequestCount";
+import { revokeSession } from "@/lib/api/auth-session";
 import { useProfileImage } from "@/hooks/useProfileImage";
 import {
   getSubscriptionModules,
@@ -312,7 +312,7 @@ export default function Sidebar() {
   }, [setValue, userData, subscription]);
 
   const handleLogout = () => {
-    Cookies.remove("accessToken", { path: "/" });
+    void revokeSession();
     deleteValue("user");
     setLogoutDialogOpen(false);
     setMenuOpen(false);
