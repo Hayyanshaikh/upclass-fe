@@ -28,6 +28,7 @@ import type {
   CreateLeavePolicyDto,
   LeavePoliciesResponseDto,
   LeavePolicyFindOneResponseDto,
+  LookupResponseDto,
   UpdateLeavePolicyDto
 } from '../../schemas';
 
@@ -229,6 +230,106 @@ export function useLeavePoliciesControllerFindAll<TData = Awaited<ReturnType<typ
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getLeavePoliciesControllerFindAllQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getLeavePoliciesControllerLookupUrl = () => {
+
+
+
+
+  return `/api/leave-policies/lookup`
+}
+
+/**
+ * @summary Get leave policies for dropdown
+ */
+export const leavePoliciesControllerLookup = async ( options?: Parameters<typeof customInstance>[1]): Promise<LookupResponseDto> => {
+
+  return customInstance<LookupResponseDto>(getLeavePoliciesControllerLookupUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getLeavePoliciesControllerLookupQueryKey = () => {
+    return [
+    `/api/leave-policies/lookup`
+    ] as const;
+    }
+
+
+export const getLeavePoliciesControllerLookupQueryOptions = <TData = Awaited<ReturnType<typeof leavePoliciesControllerLookup>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof leavePoliciesControllerLookup>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getLeavePoliciesControllerLookupQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof leavePoliciesControllerLookup>>> = ({ signal }) => leavePoliciesControllerLookup({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof leavePoliciesControllerLookup>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type LeavePoliciesControllerLookupQueryResult = NonNullable<Awaited<ReturnType<typeof leavePoliciesControllerLookup>>>
+export type LeavePoliciesControllerLookupQueryError = unknown
+
+
+export function useLeavePoliciesControllerLookup<TData = Awaited<ReturnType<typeof leavePoliciesControllerLookup>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof leavePoliciesControllerLookup>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof leavePoliciesControllerLookup>>,
+          TError,
+          Awaited<ReturnType<typeof leavePoliciesControllerLookup>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useLeavePoliciesControllerLookup<TData = Awaited<ReturnType<typeof leavePoliciesControllerLookup>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof leavePoliciesControllerLookup>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof leavePoliciesControllerLookup>>,
+          TError,
+          Awaited<ReturnType<typeof leavePoliciesControllerLookup>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useLeavePoliciesControllerLookup<TData = Awaited<ReturnType<typeof leavePoliciesControllerLookup>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof leavePoliciesControllerLookup>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get leave policies for dropdown
+ */
+
+export function useLeavePoliciesControllerLookup<TData = Awaited<ReturnType<typeof leavePoliciesControllerLookup>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof leavePoliciesControllerLookup>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getLeavePoliciesControllerLookupQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
