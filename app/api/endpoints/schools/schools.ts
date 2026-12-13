@@ -509,3 +509,76 @@ export const useSchoolsControllerRemove = <TError = void,
       > => {
       return useMutation(getSchoolsControllerRemoveMutationOptions(options), queryClient);
     }
+    export const getSchoolsControllerForceRemoveUrl = (id: string,) => {
+
+
+
+
+  return `/api/schools/${id}/force`
+}
+
+/**
+ * @summary Force delete a school and all linked records
+ */
+export const schoolsControllerForceRemove = async (id: string, options?: Parameters<typeof customInstance>[1]): Promise<SchoolFindOneResponseDto> => {
+
+  return customInstance<SchoolFindOneResponseDto>(getSchoolsControllerForceRemoveUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getSchoolsControllerForceRemoveMutationKey = () => ['schoolsControllerForceRemove'] as const;
+
+export const getSchoolsControllerForceRemoveMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schoolsControllerForceRemove>>, TError,SchoolsControllerForceRemoveMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof schoolsControllerForceRemove>>, TError,SchoolsControllerForceRemoveMutationVariables, TContext> => {
+
+const mutationKey = getSchoolsControllerForceRemoveMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof schoolsControllerForceRemove>>, SchoolsControllerForceRemoveMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  schoolsControllerForceRemove(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SchoolsControllerForceRemoveMutationResult = NonNullable<Awaited<ReturnType<typeof schoolsControllerForceRemove>>>
+
+    export type SchoolsControllerForceRemoveMutationError = void
+    export type SchoolsControllerForceRemoveMutationVariables = {id: string}
+
+    /**
+ * @summary Force delete a school and all linked records
+ */
+export const useSchoolsControllerForceRemove = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schoolsControllerForceRemove>>, TError,SchoolsControllerForceRemoveMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof schoolsControllerForceRemove>>,
+        TError,
+        SchoolsControllerForceRemoveMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSchoolsControllerForceRemoveMutationOptions(options), queryClient);
+    }

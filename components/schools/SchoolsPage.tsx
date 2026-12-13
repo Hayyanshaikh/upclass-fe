@@ -16,7 +16,7 @@ import { useTable } from "@/hooks/useTable";
 import {
   usePlansControllerLookup,
   useSchoolsControllerFindAll,
-  useSchoolsControllerRemove,
+  useSchoolsControllerForceRemove,
 } from "@/app/api/endpoints";
 import { subscriptionStatusVariant } from "@/utils/subscription";
 import { exportCsv } from "@/utils/export-csv";
@@ -46,8 +46,8 @@ export default function SchoolsPage() {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isDeleteErrorOpen, setIsDeleteErrorOpen] = useState(false);
-  const { mutateAsync: removeSchool, isPending: isDeleting } =
-    useSchoolsControllerRemove();
+  const { mutateAsync: forceRemoveSchool, isPending: isDeleting } =
+    useSchoolsControllerForceRemove();
   const { data: plansResponse } = usePlansControllerLookup();
 
   const { canCreate, canDelete, canEdit, canView, showActions } =
@@ -294,11 +294,11 @@ export default function SchoolsPage() {
       />
       <DeleteDialog
         open={deletingSchool !== null}
-        title="Delete school?"
+        title="Delete school and all its data?"
         message={
           deletingSchool
-            ? `Remove ${deletingSchool.name} from the school list?`
-            : "Remove this school?"
+            ? `This permanently deletes ${deletingSchool.name} along with all of its users, teachers, students, classes, attendance, leaves, notifications and subscription history. This cannot be undone.`
+            : "This permanently deletes the school and all of its data. This cannot be undone."
         }
         onClose={() => {
           if (!isDeleting) setDeletingSchool(null);
@@ -308,7 +308,7 @@ export default function SchoolsPage() {
           if (!deletingSchool) return;
           try {
             setDeleteError(null);
-            await removeSchool({ id: deletingSchool.id });
+            await forceRemoveSchool({ id: deletingSchool.id });
             setDeletingSchool(null);
             refetch();
           } catch (error) {

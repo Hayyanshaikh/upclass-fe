@@ -17,7 +17,7 @@ import { DISPLAY_DATE } from "@/constants/date-formats";
 import {
   usePlansControllerLookup,
   useSchoolsControllerFindAll,
-  useSchoolsControllerRemove,
+  useSchoolsControllerForceRemove,
 } from "@/app/api/endpoints";
 import type { SchoolDto } from "@/app/api/schemas";
 import { useRolePermission } from "@/hooks/useRolePermission";
@@ -110,8 +110,8 @@ export default function MobileSchools() {
     planId: filters.planId,
   });
   const { data: plansResponse } = usePlansControllerLookup();
-  const { mutateAsync: removeSchool, isPending: isDeleting } =
-    useSchoolsControllerRemove();
+  const { mutateAsync: forceRemoveSchool, isPending: isDeleting } =
+    useSchoolsControllerForceRemove();
 
   const responseData = data?.data;
   const total = data?.total ?? 0;
@@ -157,12 +157,12 @@ export default function MobileSchools() {
     if (!schoolToDelete || isDeleting) return;
 
     try {
-      await removeSchool({ id: schoolToDelete.id });
+      await forceRemoveSchool({ id: schoolToDelete.id });
       setSchoolToDelete(null);
       setSelectedSchool(null);
       setFeedback({
         tone: "success",
-        message: `${schoolToDelete.name} was deleted.`,
+        message: `${schoolToDelete.name} and all its data were deleted.`,
       });
       refreshFromFirstPage();
     } catch (error) {
@@ -388,13 +388,13 @@ export default function MobileSchools() {
 
       <MobileConfirmDialog
         open={schoolToDelete !== null}
-        title="Delete school?"
+        title="Delete school and all its data?"
         description={
           schoolToDelete
-            ? `Remove ${schoolToDelete.name} from the school list?`
-            : "Remove this school?"
+            ? `This permanently deletes ${schoolToDelete.name} along with all of its users, teachers, students, classes, attendance, leaves, notifications and subscription history. This cannot be undone.`
+            : "This permanently deletes the school and all of its data. This cannot be undone."
         }
-        confirmText="Delete school"
+        confirmText="Delete everything"
         cancelText="Keep school"
         danger
         confirmLoading={isDeleting}
