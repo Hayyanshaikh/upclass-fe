@@ -17,4 +17,8 @@ export interface UpdateNotificationSettingsDto {
   autoAbsentDigest?: boolean;
   subscriptionExpiry?: boolean;
   academicTermReminder?: boolean;
+  feePayment?: boolean;
+  feeStructureChange?: boolean;
+  feeDueReminder?: boolean;
+  feeOverdueDigest?: boolean;
 }

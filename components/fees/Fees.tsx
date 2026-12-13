@@ -1,154 +1,244 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
+import dayjs from "dayjs";
 import type { TableColumnsType } from "antd";
+import { useRouter } from "next/navigation";
 import { LuCreditCard, LuEye, LuPrinter } from "react-icons/lu";
 import FeeDetailsDialog from "@/components/dialogs/FeeDetailsDialog";
 import ActionButtons from "@/components/shared/ActionButtons";
 import PageHeader from "@/components/shared/PageHeader";
+import ErrorDialog from "@/components/shared/ErrorDialog";
 import StatusBadge from "@/components/ui/StatusBadge";
 import Table from "@/components/ui/Table";
 import {
-  feeFilterFields,
-  feeRecords,
+  feeOverallStatusLabel,
+  feeStatusOptions,
   feeStatusVariants,
+  formatPeriod,
 } from "@/constants/fees";
-import type { FeeRecord, FeeStatus } from "@/types/fee";
+import { useClassDropdown } from "@/hooks/useClassDropdown";
+import { useDebounce } from "@/hooks/useDebounce";
+import { useRolePermission } from "@/hooks/useRolePermission";
+import { exportCsv } from "@/utils/export-csv";
+import {
+  feesControllerFindAll,
+  feesControllerFindGrouped,
+  useFeesControllerFindAll,
+  useFeesControllerFindGrouped,
+} from "@/app/api/endpoints";
+import type { FeeRowDto, FeesControllerFindAllStatus } from "@/app/api/schemas";
 import type { FilterField } from "@/types/table-toolbar";
 
-const formatRupees = (amount: number) =>
-  `Rs. ${amount.toLocaleString("en-PK")}`;
-const monthLabel = (month: string) =>
-  month === "2026-10" ? "Oct [2026]" : month;
-
-function downloadCsv(records: FeeRecord[]) {
-  const rows = [
-    ["Student", "Roll", "Class", "Month", "Total", "Paid", "Balance", "Status"],
-    ...records.map((record) => [
-      record.student,
-      record.roll,
-      record.className,
-      record.month,
-      record.total,
-      record.paid,
-      record.total - record.paid,
-      record.status,
-    ]),
-  ];
-  const csv = rows
-    .map((row) =>
-      row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(","),
-    )
-    .join("\r\n");
-  const url = URL.createObjectURL(
-    new Blob([csv], { type: "text/csv;charset=utf-8" }),
-  );
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "fees-october-2026.csv";
-  link.click();
-  URL.revokeObjectURL(url);
-}
+const PAGE_SIZE = 10;
 
 export default function Fees() {
   const router = useRouter();
+  const { canCreate } = useRolePermission("fees");
+  const { options: classOptions } = useClassDropdown();
+
   const [search, setSearch] = useState("");
-  const [classFilter, setClassFilter] = useState<string>();
-  const [monthFilter, setMonthFilter] = useState("2026-10");
-  const [statusFilter, setStatusFilter] = useState<FeeStatus>();
-  const [selectedFee, setSelectedFee] = useState<FeeRecord | null>(null);
+  const debouncedSearch = useDebounce(search, 400);
+  const [page, setPage] = useState(1);
+  const [period, setPeriod] = useState(() => dayjs());
+  const [classId, setClassId] = useState<string>();
+  const [status, setStatus] = useState<FeesControllerFindAllStatus>();
+
+  const [selectedFee, setSelectedFee] = useState<{
+    studentId: string;
+    period: string;
+  } | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
 
-  const filteredFees = useMemo(
-    () =>
-      feeRecords.filter((fee) => {
-        const term = search.trim().toLowerCase();
-        return (
-          (!term ||
-            fee.student.toLowerCase().includes(term) ||
-            fee.roll.includes(term)) &&
-          (!classFilter || fee.className.split("-")[0] === classFilter) &&
-          (!monthFilter || fee.month === monthFilter) &&
-          (!statusFilter || fee.status === statusFilter)
-        );
-      }),
-    [search, classFilter, monthFilter, statusFilter],
-  );
+  const periodValue = period.format("YYYY-MM");
 
-  const filters: FilterField[] = feeFilterFields.map((field) => {
-    if (field.type === "date" || field.type === "month") return field;
-    if (field.name === "class")
-      return { ...field, value: classFilter, onChange: setClassFilter };
-    if (field.name === "month")
-      return {
-        ...field,
-        value: monthFilter,
-        onChange: (value) => setMonthFilter(value ?? "2026-10"),
-      };
-    return {
-      ...field,
-      value: statusFilter,
-      onChange: (value) => setStatusFilter(value as FeeStatus | undefined),
-    };
-  });
+  const params = {
+    period: periodValue,
+    classId,
+    status,
+    search: debouncedSearch.trim() || undefined,
+    limit: PAGE_SIZE,
+    offset: (page - 1) * PAGE_SIZE,
+  };
 
-  const columns: TableColumnsType<FeeRecord> = [
+  const {
+    data: response,
+    isFetching,
+    error,
+    refetch,
+  } = useFeesControllerFindAll(params);
+
+  const { data: feeDetail, isFetching: detailLoading } =
+    useFeesControllerFindGrouped(
+      {
+        studentId: selectedFee?.studentId ?? "",
+        period: selectedFee?.period ?? "",
+      },
+      { query: { enabled: selectedFee !== null } },
+    );
+
+  const rows = response?.data ?? [];
+  const total = response?.total ?? 0;
+  const selectedDetail = feeDetail?.data ?? null;
+
+  const filters: FilterField[] = [
+    {
+      name: "classId",
+      label: "Class",
+      placeholder: "All classes",
+      options: classOptions,
+      value: classId,
+      onChange: (value) => {
+        setClassId(value);
+        setPage(1);
+      },
+    },
+    {
+      type: "month",
+      name: "period",
+      label: "Month",
+      value: period,
+      onChange: (value) => {
+        setPeriod(value ?? dayjs());
+        setPage(1);
+      },
+    },
+    {
+      name: "status",
+      label: "Status",
+      placeholder: "Any",
+      options: feeStatusOptions,
+      value: status,
+      onChange: (value) => {
+        setStatus(value as FeesControllerFindAllStatus | undefined);
+        setPage(1);
+      },
+    },
+  ];
+
+  async function handleExport() {
+    setExporting(true);
+    try {
+      const result = await feesControllerFindAll({
+        ...params,
+        limit: 1000,
+        offset: 0,
+      });
+      exportCsv(`fees-${periodValue}.csv`, [
+        [
+          "Student",
+          "Roll",
+          "Class",
+          "Month",
+          "Fee type",
+          "Total",
+          "Paid",
+          "Discount",
+          "Balance",
+          "Status",
+          "Student fees",
+        ],
+        ...result.data.map((row) => [
+          row.studentName,
+          row.roll,
+          row.className,
+          row.period,
+          row.kind,
+          String(row.total),
+          String(row.paid),
+          String(row.discount),
+          String(row.balance),
+          row.status,
+          feeOverallStatusLabel(row.studentStatus),
+        ]),
+      ]);
+    } catch {
+      setFeedback("Unable to export fees. Please try again.");
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  async function handlePrint(row: FeeRowDto) {
+    try {
+      const detail = await feesControllerFindGrouped({
+        studentId: row.studentId,
+        period: row.period,
+      });
+      const latest = detail.data.payments[0];
+      if (!latest) {
+        setFeedback("No payment has been recorded for this month yet.");
+        return;
+      }
+      router.push(`/fees/receipt?paymentId=${latest.id}&print=1`);
+    } catch {
+      setFeedback("Unable to load the receipt. Please try again.");
+    }
+  }
+
+  function openCollect(studentId: string) {
+    router.push(`/fees/collect?studentId=${studentId}`);
+  }
+
+  const columns: TableColumnsType<FeeRowDto> = [
     {
       title: "Student",
       key: "student",
       width: 220,
-      render: (_, fee) => (
+      render: (_, row) => (
         <div className="flex items-center gap-3">
           <span
             className="flex size-10 shrink-0 items-center justify-center rounded-full bg-success/10 font-bold text-primary"
             aria-hidden="true"
           >
-            {fee.student.charAt(0)}
+            {row.studentName.charAt(0)}
           </span>
           <div className="min-w-0">
-            <p className="font-bold text-dark">{fee.student}</p>
-            <p className="text-sm text-gray">Roll {fee.roll}</p>
+            <p className="truncate font-bold text-dark">{row.studentName}</p>
+            <p className="text-sm text-gray">Roll {row.roll}</p>
           </div>
         </div>
       ),
     },
-    { title: "Class", dataIndex: "className", key: "className", width: 80 },
+    {
+      title: "Class",
+      key: "className",
+      width: 110,
+      render: (_, row) =>
+        row.sectionName
+          ? `${row.className} (${row.sectionName})`
+          : row.className,
+    },
     {
       title: "Month",
-      key: "month",
-      width: 125,
-      render: (_, fee) => monthLabel(fee.month),
-    },
-    {
-      title: "Total",
-      key: "total",
-      width: 125,
-      render: (_, fee) => formatRupees(fee.total),
-    },
-    {
-      title: "Paid",
-      key: "paid",
-      width: 125,
-      render: (_, fee) => formatRupees(fee.paid),
-    },
-    {
-      title: "Balance",
-      key: "balance",
-      width: 125,
-      render: (_, fee) => (
-        <span className="font-bold text-dark">
-          {formatRupees(fee.total - fee.paid)}
-        </span>
+      key: "period",
+      width: 140,
+      render: (_, row) => (
+        <div>
+          <p className="font-semibold text-dark">{formatPeriod(row.period)}</p>
+          <p className="text-xs text-gray">{row.kind}</p>
+        </div>
       ),
     },
     {
       title: "Status",
       key: "status",
-      width: 125,
-      render: (_, fee) => (
-        <StatusBadge variant={feeStatusVariants[fee.status]}>
-          {fee.status}
+      width: 120,
+      render: (_, row) => (
+        <StatusBadge variant={feeStatusVariants[row.status]}>
+          {row.status}
+        </StatusBadge>
+      ),
+    },
+    {
+      title: "Student fees",
+      key: "studentStatus",
+      width: 150,
+      render: (_, row) => (
+        <StatusBadge variant={feeStatusVariants[row.studentStatus]}>
+          {feeOverallStatusLabel(row.studentStatus)}
         </StatusBadge>
       ),
     },
@@ -156,34 +246,31 @@ export default function Fees() {
       title: "Actions",
       key: "actions",
       width: 135,
-      render: (_, fee) => (
+      render: (_, row) => (
         <ActionButtons
           actions={[
             {
-              label: `View ${fee.student}'s fee`,
+              label: `View ${row.studentName}'s fee`,
               icon: LuEye,
               onClick: () => {
-                setSelectedFee(fee);
+                setSelectedFee({
+                  studentId: row.studentId,
+                  period: row.period,
+                });
                 setDetailsOpen(true);
               },
             },
             {
-              label: `Collect fee from ${fee.student}`,
+              label: `Collect fee from ${row.studentName}`,
               icon: LuCreditCard,
-              disabled: fee.status === "Paid",
-              onClick: () =>
-                router.push(
-                  `/fees/collect?student=${encodeURIComponent(fee.roll)}`,
-                ),
+              disabled: row.studentStatus === "Paid" || !canCreate,
+              onClick: () => openCollect(row.studentId),
             },
             {
-              label: `Print fee page for ${fee.student}`,
+              label: `Print receipt for ${row.studentName}`,
               icon: LuPrinter,
-              disabled: fee.paid === 0,
-              onClick: () =>
-                router.push(
-                  `/fees/receipt?student=${encodeURIComponent(fee.roll)}&amount=${fee.paid}`,
-                ),
+              disabled: row.paid + row.discount <= 0,
+              onClick: () => void handlePrint(row),
             },
           ]}
         />
@@ -196,46 +283,80 @@ export default function Fees() {
       <div className="shrink-0">
         <PageHeader title="Fees" />
       </div>
+
+      {Boolean(error) && (
+        <div
+          role="alert"
+          className="mb-4 flex items-center gap-3 rounded-md border border-danger bg-danger/10 px-4 py-3 text-sm text-danger"
+        >
+          <span>Unable to load fees.</span>
+          <button
+            type="button"
+            className="font-bold underline"
+            onClick={() => void refetch()}
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       <Table
         columns={columns}
-        data={filteredFees}
-        pageSize={6}
+        data={rows}
+        total={total}
+        current={page}
+        pageSize={PAGE_SIZE}
+        onPageChange={setPage}
+        loading={isFetching}
         search={{
-          label: "Search",
           placeholder: "Student name or roll no.",
-          onChange: setSearch,
+          onChange: (value) => {
+            setSearch(value);
+            setPage(1);
+          },
         }}
+        searchValue={search}
         filterFields={filters}
         actions={[
           {
             label: "Export CSV",
             variant: "secondary",
-            onClick: () => downloadCsv(filteredFees),
+            loading: exporting,
+            onClick: () => void handleExport(),
           },
-          { label: "Collect fee", onClick: () => router.push("/fees/collect") },
+          ...(canCreate
+            ? [
+                {
+                  label: "Collect fee",
+                  onClick: () => router.push("/fees/collect"),
+                },
+              ]
+            : []),
         ]}
       />
+
       <FeeDetailsDialog
-        fee={selectedFee}
+        fee={selectedDetail}
         open={detailsOpen}
+        loading={detailLoading}
+        canCollect={canCreate}
         onClose={() => setDetailsOpen(false)}
         onCollect={() => {
-          if (selectedFee) {
-            setDetailsOpen(false);
-            router.push(
-              `/fees/collect?student=${encodeURIComponent(selectedFee.roll)}`,
-            );
-          }
+          if (!selectedDetail) return;
+          setDetailsOpen(false);
+          openCollect(selectedDetail.studentId);
         }}
-        onPrintReceipt={() => {
-          if (selectedFee) {
-            setDetailsOpen(false);
-            router.push(
-              `/fees/receipt?student=${encodeURIComponent(selectedFee.roll)}&amount=${selectedFee.paid}`,
-            );
-          }
+        onPrintReceipt={(paymentId) => {
+          setDetailsOpen(false);
+          router.push(`/fees/receipt?paymentId=${paymentId}`);
         }}
         afterClose={() => setSelectedFee(null)}
+      />
+
+      <ErrorDialog
+        open={feedback !== null}
+        message={feedback ?? ""}
+        onClose={() => setFeedback(null)}
       />
     </div>
   );

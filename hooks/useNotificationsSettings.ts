@@ -26,6 +26,10 @@ const TOGGLE_FIELDS = [
   "autoAbsentDigest",
   "subscriptionExpiry",
   "academicTermReminder",
+  "feePayment",
+  "feeStructureChange",
+  "feeDueReminder",
+  "feeOverdueDigest",
 ] as const;
 
 type ToggleField = (typeof TOGGLE_FIELDS)[number];
