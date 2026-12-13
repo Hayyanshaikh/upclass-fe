@@ -19,6 +19,10 @@ export interface NotificationSettingDto {
   autoAbsentDigest: boolean;
   subscriptionExpiry: boolean;
   academicTermReminder: boolean;
+  feePayment: boolean;
+  feeStructureChange: boolean;
+  feeDueReminder: boolean;
+  feeOverdueDigest: boolean;
   createdAt: string;
   updatedAt: string;
 }

@@ -52,6 +52,10 @@ export default function NotificationsTab({
           <ToggleRow name="autoAbsentDigest" label="Auto-absent summary" />
           <ToggleRow name="subscriptionExpiry" label="Subscription updates & expiry" />
           <ToggleRow name="academicTermReminder" label="Academic term reminders" />
+          <ToggleRow name="feePayment" label="Fee payments received & deleted" />
+          <ToggleRow name="feeStructureChange" label="Fee structure changes" />
+          <ToggleRow name="feeDueReminder" label="Upcoming fee due reminders" />
+          <ToggleRow name="feeOverdueDigest" label="Overdue fee digest" />
         </div>
 
         <div className="mt-6 flex justify-end">
