@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { isAxiosError } from "axios";
-import { useRouter } from "next/navigation";
 import { LuChevronRight, LuPlus, LuTrash2 } from "react-icons/lu";
 import StatusBadge from "@/components/ui/StatusBadge";
 import MobileConfirmDialog from "@/components/mobile/dialogs/MobileConfirmDialog";
 import MobileFeedbackDialog from "@/components/mobile/dialogs/MobileFeedbackDialog";
+import MobileFeeStructureDetailsSheet from "@/components/mobile/fees/MobileFeeStructureDetailsSheet";
+import MobileFeeStructureForm from "@/components/mobile/forms/MobileFeeStructureForm";
 import MobileIconButton from "@/components/mobile/ui/MobileIconButton";
 import MobileList from "@/components/mobile/ui/MobileList";
 import {
@@ -94,7 +95,12 @@ function StructureCardBody({ structure }: { structure: FeeStructureDto }) {
 }
 
 export default function MobileFeeStructure() {
-  const router = useRouter();
+  const [detailsStructure, setDetailsStructure] =
+    useState<FeeStructureDto | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingStructure, setEditingStructure] = useState<
+    FeeStructureDto | undefined
+  >();
   const [deleting, setDeleting] = useState<FeeStructureDto | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [listResetSignal, setListResetSignal] = useState(0);
@@ -149,6 +155,17 @@ export default function MobileFeeStructure() {
     if (!hasActiveQuery) void refetch();
   }
 
+  async function handleSaved(message: string) {
+    const wasCreating = !editingStructure;
+    setFormOpen(false);
+    setEditingStructure(undefined);
+    if (wasCreating && page > 1) {
+      setPage(1);
+    }
+    await refetch();
+    setFeedback({ tone: "success", message });
+  }
+
   async function handleDelete() {
     if (!deleting) return;
 
@@ -178,25 +195,19 @@ export default function MobileFeeStructure() {
         rowKey={(structure) => structure.id}
         renderItem={(structure) => (
           <div className="flex items-center gap-2 rounded-lg border border-border bg-background p-4">
-            {canEdit ? (
-              <button
-                type="button"
-                aria-label={`Edit ${structure.className} fee structure`}
-                onClick={() =>
-                  router.push(`/fee-structure/edit/${structure.id}`)
-                }
-                className="flex min-w-0 flex-1 items-center gap-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              >
-                <StructureCardBody structure={structure} />
-                <LuChevronRight
-                  size={18}
-                  className="shrink-0 text-gray"
-                  aria-hidden="true"
-                />
-              </button>
-            ) : (
+            <button
+              type="button"
+              aria-label={`View ${structure.className} fee structure`}
+              onClick={() => setDetailsStructure(structure)}
+              className="flex min-w-0 flex-1 items-center gap-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
               <StructureCardBody structure={structure} />
-            )}
+              <LuChevronRight
+                size={18}
+                className="shrink-0 text-gray"
+                aria-hidden="true"
+              />
+            </button>
             {canDelete && (
               <MobileIconButton
                 variant="danger"
@@ -244,11 +255,38 @@ export default function MobileFeeStructure() {
         <MobileIconButton
           variant="fab"
           label="Add fee structure"
-          href="/fee-structure/add"
+          onClick={() => {
+            setEditingStructure(undefined);
+            setFormOpen(true);
+          }}
         >
           <LuPlus size={24} aria-hidden="true" />
         </MobileIconButton>
       )}
+
+      <MobileFeeStructureDetailsSheet
+        open={detailsStructure !== null}
+        structure={detailsStructure}
+        canEdit={canEdit}
+        onClose={() => setDetailsStructure(null)}
+        onEdit={() => {
+          const structure = detailsStructure;
+          setDetailsStructure(null);
+          if (!structure) return;
+          setEditingStructure(structure);
+          setFormOpen(true);
+        }}
+      />
+
+      <MobileFeeStructureForm
+        open={formOpen}
+        structure={editingStructure}
+        onClose={() => {
+          setFormOpen(false);
+          setEditingStructure(undefined);
+        }}
+        onSaved={handleSaved}
+      />
 
       <MobileConfirmDialog
         open={deleting !== null}

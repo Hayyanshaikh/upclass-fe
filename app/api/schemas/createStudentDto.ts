@@ -23,7 +23,6 @@ export interface CreateStudentDto {
   classId: string;
   /** Class section ID */
   classSectionId: string;
-  roll: string;
   /** @nullable */
   admissionDate?: string | null;
   status?: CreateStudentDtoStatus;

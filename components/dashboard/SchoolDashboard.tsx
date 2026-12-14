@@ -61,7 +61,11 @@ export default function SchoolDashboard() {
         </div>
       )}
 
-      <DashboardStatGrid stats={overview?.stats} isLoading={isLoading} />
+      <DashboardStatGrid
+        stats={overview?.stats}
+        fees={overview?.fees}
+        isLoading={isLoading}
+      />
 
       <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
         <div className="flex flex-col gap-4 xl:col-span-2">

@@ -22,6 +22,10 @@ export interface FeeReceiptDto {
   reference?: string | null;
   /** @nullable */
   remarks?: string | null;
+  /** Remaining balance on the billed months covered by this receipt */
+  balance: number;
+  /** Earliest unpaid due date of the student, if any */
+  nextDue?: string | null;
   school: ReceiptSchoolDto;
   student: ReceiptStudentDto;
   lines: ReceiptLineDto[];

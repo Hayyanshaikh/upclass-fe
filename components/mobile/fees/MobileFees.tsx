@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { LuCreditCard, LuPlus, LuPrinter } from "react-icons/lu";
 import StatusBadge from "@/components/ui/StatusBadge";
 import MobileFeedbackDialog from "@/components/mobile/dialogs/MobileFeedbackDialog";
+import MobileFeeDetailsSheet from "@/components/mobile/fees/MobileFeeDetailsSheet";
+import MobileCollectFeeForm from "@/components/mobile/forms/MobileCollectFeeForm";
 import MobileIconButton from "@/components/mobile/ui/MobileIconButton";
 import MobileList from "@/components/mobile/ui/MobileList";
 import {
@@ -21,6 +23,7 @@ import { useRolePermission } from "@/hooks/useRolePermission";
 import {
   feesControllerFindGrouped,
   useFeesControllerFindAll,
+  useFeesControllerFindGrouped,
 } from "@/app/api/endpoints";
 import type {
   FeeRowDto,
@@ -33,9 +36,17 @@ type FeeFilters = {
   status?: FeesControllerFindAllStatus;
 };
 
+type Feedback = {
+  tone: "success" | "error";
+  message: string;
+};
+
 const periodOptions = Array.from({ length: 12 }, (_, index) => {
   const month = dayjs().subtract(index, "month");
-  return { label: formatPeriod(month.format("YYYY-MM")), value: month.format("YYYY-MM") };
+  return {
+    label: formatPeriod(month.format("YYYY-MM")),
+    value: month.format("YYYY-MM"),
+  };
 });
 
 function FeeCardBody({ fee }: { fee: FeeRowDto }) {
@@ -70,7 +81,15 @@ function FeeCardBody({ fee }: { fee: FeeRowDto }) {
 
 export default function MobileFees() {
   const router = useRouter();
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [pendingReceiptId, setPendingReceiptId] = useState<string | null>(null);
+  const [collectOpen, setCollectOpen] = useState(false);
+  const [collectStudentId, setCollectStudentId] = useState<string | null>(null);
+  const [selectedFee, setSelectedFee] = useState<{
+    studentId: string;
+    period: string;
+  } | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   const { canCreate } = useRolePermission("fees");
   const { options: classOptions } = useClassDropdown();
@@ -99,9 +118,38 @@ export default function MobileFees() {
       offset: 0,
     });
 
+  const { data: feeDetail, isFetching: detailLoading } =
+    useFeesControllerFindGrouped(
+      {
+        studentId: selectedFee?.studentId ?? "",
+        period: selectedFee?.period ?? "",
+      },
+      { query: { enabled: selectedFee !== null } },
+    );
+
   const fees = response?.data ?? [];
   const total = response?.total ?? 0;
   const lastPage = Math.max(1, Math.ceil(total / pageSize));
+  const selectedDetail = feeDetail?.data ?? null;
+
+  function openCollect(studentId?: string) {
+    setCollectStudentId(studentId ?? null);
+    setCollectOpen(true);
+  }
+
+  async function handleCollected(result: {
+    message: string;
+    paymentId: string;
+    print: boolean;
+  }) {
+    setCollectOpen(false);
+    setCollectStudentId(null);
+    await refetch();
+    if (result.print) {
+      setPendingReceiptId(result.paymentId);
+    }
+    setFeedback({ tone: "success", message: result.message });
+  }
 
   async function openReceipt(fee: FeeRowDto) {
     try {
@@ -111,12 +159,18 @@ export default function MobileFees() {
       });
       const latest = detail.data.payments[0];
       if (!latest) {
-        setFeedback("No payment has been recorded for this month yet.");
+        setFeedback({
+          tone: "error",
+          message: "No payment has been recorded for this month yet.",
+        });
         return;
       }
       router.push(`/fees/receipt?paymentId=${latest.id}&print=1`);
     } catch {
-      setFeedback("Unable to load the receipt. Please try again.");
+      setFeedback({
+        tone: "error",
+        message: "Unable to load the receipt. Please try again.",
+      });
     }
   }
 
@@ -129,15 +183,26 @@ export default function MobileFees() {
         rowKey={(fee) => fee.id}
         renderItem={(fee) => (
           <div className="flex items-center gap-2 rounded-lg border border-border bg-background p-4">
-            <FeeCardBody fee={fee} />
+            <button
+              type="button"
+              aria-label={`View ${fee.studentName}'s fee details`}
+              onClick={() => {
+                setSelectedFee({
+                  studentId: fee.studentId,
+                  period: fee.period,
+                });
+                setDetailsOpen(true);
+              }}
+              className="flex min-w-0 flex-1 items-center gap-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              <FeeCardBody fee={fee} />
+            </button>
             <div className="flex shrink-0 flex-col gap-1.5">
               {canCreate && fee.studentStatus !== "Paid" && (
                 <MobileIconButton
                   variant="secondary"
                   label={`Collect fee from ${fee.studentName}`}
-                  onClick={() =>
-                    router.push(`/fees/collect?studentId=${fee.studentId}`)
-                  }
+                  onClick={() => openCollect(fee.studentId)}
                 >
                   <LuCreditCard size={18} aria-hidden="true" />
                 </MobileIconButton>
@@ -195,17 +260,52 @@ export default function MobileFees() {
         <MobileIconButton
           variant="fab"
           label="Collect fee"
-          onClick={() => router.push("/fees/collect")}
+          onClick={() => openCollect()}
         >
           <LuPlus size={24} aria-hidden="true" />
         </MobileIconButton>
       )}
 
+      <MobileFeeDetailsSheet
+        open={detailsOpen}
+        fee={selectedDetail}
+        loading={detailLoading}
+        canCollect={canCreate}
+        onClose={() => setDetailsOpen(false)}
+        onCollect={() => {
+          if (!selectedFee) return;
+          const studentId = selectedFee.studentId;
+          setDetailsOpen(false);
+          openCollect(studentId);
+        }}
+        onPrintReceipt={(paymentId) => {
+          setDetailsOpen(false);
+          router.push(`/fees/receipt?paymentId=${paymentId}&print=1`);
+        }}
+      />
+
+      <MobileCollectFeeForm
+        open={collectOpen}
+        studentId={collectStudentId}
+        onClose={() => {
+          setCollectOpen(false);
+          setCollectStudentId(null);
+        }}
+        onSaved={handleCollected}
+      />
+
       <MobileFeedbackDialog
         open={feedback !== null}
-        tone="error"
-        message={feedback ?? ""}
-        onClose={() => setFeedback(null)}
+        tone={feedback?.tone ?? "error"}
+        message={feedback?.message ?? ""}
+        onClose={() => {
+          setFeedback(null);
+          if (pendingReceiptId) {
+            const paymentId = pendingReceiptId;
+            setPendingReceiptId(null);
+            router.push(`/fees/receipt?paymentId=${paymentId}&print=1`);
+          }
+        }}
       />
     </div>
   );

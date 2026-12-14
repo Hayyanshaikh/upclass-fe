@@ -14,7 +14,7 @@ export type StudentFormValues = {
   bloodGroup?: string;
   classId: string;
   classSectionId: string;
-  roll: string;
+  roll?: string;
   admissionDate?: Dayjs | null;
   status: CreateStudentDtoStatus;
   guardian: string;

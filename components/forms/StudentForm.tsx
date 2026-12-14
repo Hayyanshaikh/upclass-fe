@@ -111,7 +111,6 @@ export default function StudentForm({ student, onSaved }: StudentFormProps) {
         bloodGroup: (values.bloodGroup || null) as CreateStudentDtoBloodGroup,
         classId: values.classId,
         classSectionId: values.classSectionId,
-        roll: values.roll.trim(),
         admissionDate: values.admissionDate?.format("YYYY-MM-DD") ?? null,
         status: values.status,
         guardian: values.guardian.trim(),
@@ -149,16 +148,6 @@ export default function StudentForm({ student, onSaved }: StudentFormProps) {
         body?.data?.errors?.[0] ??
         body?.message ??
         (error instanceof Error ? error.message : undefined);
-
-      if (isAxiosError(error) && error.response?.status === 409) {
-        form.setFields([
-          {
-            name: "roll",
-            errors: [message ?? "This roll number is already in use."],
-          },
-        ]);
-        form.scrollToField("roll", { focus: true });
-      }
 
       setSubmitError(
         message ?? `Unable to ${student ? "update" : "add"} student.`,
@@ -340,15 +329,10 @@ export default function StudentForm({ student, onSaved }: StudentFormProps) {
             <Input
               name="roll"
               label="Roll number"
-              placeholder="Enter roll number"
-              isRequird
-              rules={[
-                {
-                  required: true,
-                  whitespace: true,
-                  message: "Enter roll number",
-                },
-              ]}
+              placeholder={
+                student ? undefined : "Auto-generated after saving"
+              }
+              disabled
             />
             <DatePicker name="admissionDate" label="Admission date" />
             <Select

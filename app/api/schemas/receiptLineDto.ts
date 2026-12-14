@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0
  */
 import type { ReceiptLineDtoKind } from './receiptLineDtoKind';
+import type { ReceiptLineHeadDto } from './receiptLineHeadDto';
 
 export interface ReceiptLineDto {
   period: string;
@@ -15,4 +16,6 @@ export interface ReceiptLineDto {
   amount: number;
   discount: number;
   lateFine: number;
+  /** Per-head split of the line amount (late fine excluded) */
+  heads: ReceiptLineHeadDto[];
 }

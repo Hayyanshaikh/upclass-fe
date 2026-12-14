@@ -74,7 +74,11 @@ export default function MobileSchoolDashboard() {
         </div>
       )}
 
-      <MobileSchoolStats stats={overview?.stats} isLoading={isLoading} />
+      <MobileSchoolStats
+        stats={overview?.stats}
+        fees={overview?.fees}
+        isLoading={isLoading}
+      />
       <QuickActions />
       <MobileSchoolAttendance
         attendance={overview?.attendance}

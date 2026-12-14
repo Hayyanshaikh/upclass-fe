@@ -8,6 +8,7 @@
 import type { DashboardActivityDto } from './dashboardActivityDto';
 import type { DashboardAttendanceDto } from './dashboardAttendanceDto';
 import type { DashboardClassDistributionDto } from './dashboardClassDistributionDto';
+import type { DashboardFeesDto } from './dashboardFeesDto';
 import type { DashboardPendingTasksDto } from './dashboardPendingTasksDto';
 import type { DashboardStatsDto } from './dashboardStatsDto';
 import type { DashboardTimetableLessonDto } from './dashboardTimetableLessonDto';
@@ -16,6 +17,11 @@ export interface DashboardOverviewDataDto {
   stats: DashboardStatsDto;
   attendance: DashboardAttendanceDto;
   pendingTasks: DashboardPendingTasksDto;
+  /**
+     * Null when the user cannot view fees.
+     * @nullable
+     */
+  fees: DashboardFeesDto | null;
   classDistribution: DashboardClassDistributionDto[];
   todayTimetable: DashboardTimetableLessonDto[];
   recentActivities: DashboardActivityDto[];
