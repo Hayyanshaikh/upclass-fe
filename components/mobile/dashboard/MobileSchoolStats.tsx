@@ -1,16 +1,21 @@
 "use client";
 
 import {
+  LuCircleAlert,
   LuClipboardCheck,
-  LuInbox,
+  LuFileText,
   LuLayoutGrid,
+  LuPercent,
   LuUserRound,
+  LuUserX,
   LuUsers,
   LuUsersRound,
+  LuWallet,
 } from "react-icons/lu";
 import MetricTile from "@/components/mobile/ui/MetricTile";
 import { useRolePermission } from "@/hooks/useRolePermission";
-import type { DashboardStatsDto } from "@/app/api/schemas";
+import { formatRupees } from "@/constants/fees";
+import type { DashboardFeesDto, DashboardStatsDto } from "@/app/api/schemas";
 import type { MobileMetric } from "@/types/mobile-dashboard";
 
 function formatCount(value: number | undefined) {
@@ -23,9 +28,11 @@ function formatPercent(value: number | null | undefined) {
 
 export default function MobileSchoolStats({
   stats,
+  fees,
   isLoading,
 }: {
   stats?: DashboardStatsDto;
+  fees?: DashboardFeesDto | null;
   isLoading: boolean;
 }) {
   const students = useRolePermission("students");
@@ -33,7 +40,7 @@ export default function MobileSchoolStats({
   const classes = useRolePermission("classes");
   const studentAttendance = useRolePermission("student_attendance");
   const teacherAttendance = useRolePermission("teacher_attendance");
-  const leaveRequests = useRolePermission("leave_requests");
+  const feesPermission = useRolePermission("fees");
 
   const metrics: MobileMetric[] = [];
 
@@ -82,13 +89,39 @@ export default function MobileSchoolStats({
     });
   }
 
-  if (leaveRequests.canView) {
-    metrics.push({
-      label: "Pending leaves",
-      value: formatCount(stats?.pendingLeaveRequests),
-      icon: LuInbox,
-      tone: "warning",
-    });
+  if (feesPermission.canView && (fees || isLoading)) {
+    metrics.push(
+      {
+        label: "Fees expected",
+        value: formatRupees(fees?.expected ?? 0),
+        icon: LuFileText,
+        tone: "info",
+      },
+      {
+        label: "Fees collected",
+        value: formatRupees(fees?.collected ?? 0),
+        icon: LuWallet,
+        tone: "success",
+      },
+      {
+        label: "Fees outstanding",
+        value: formatRupees(fees?.outstanding ?? 0),
+        icon: LuCircleAlert,
+        tone: "warning",
+      },
+      {
+        label: "Students overdue",
+        value: (fees?.overdueStudents ?? 0).toLocaleString("en-US"),
+        icon: LuUserX,
+        tone: "warning",
+      },
+      {
+        label: "Collection rate",
+        value: `${fees?.collectionRate ?? 0}%`,
+        icon: LuPercent,
+        tone: "primary",
+      },
+    );
   }
 
   if (metrics.length === 0) return null;

@@ -55,10 +55,10 @@ export const quickActions: NavItem[] = [
 
 export const platformQuickActions: NavItem[] = [
   {
-    label: "Add School",
-    href: "/schools/add",
+    label: "Schools",
+    href: "/schools",
     icon: LuSchool,
-    permission: "schools.create",
+    permission: "schools.view",
     platformOnly: true,
   },
   {

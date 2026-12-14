@@ -3,18 +3,21 @@
 import Link from "next/link";
 import type { IconType } from "react-icons";
 import {
-  LuBookOpen,
+  LuCircleAlert,
   LuClipboardCheck,
-  LuInbox,
-  LuLayers,
+  LuFileText,
   LuLayoutGrid,
+  LuPercent,
   LuUserRound,
+  LuUserX,
   LuUsers,
   LuUsersRound,
+  LuWallet,
 } from "react-icons/lu";
 import SectionCard from "@/components/ui/SectionCard";
 import { useRolePermission } from "@/hooks/useRolePermission";
-import type { DashboardStatsDto } from "@/app/api/schemas";
+import { formatRupees } from "@/constants/fees";
+import type { DashboardFeesDto, DashboardStatsDto } from "@/app/api/schemas";
 
 type StatTile = {
   key: string;
@@ -36,19 +39,21 @@ function formatPercent(value: number | null | undefined) {
 
 export default function DashboardStatGrid({
   stats,
+  fees,
   isLoading,
 }: {
   stats?: DashboardStatsDto;
+  fees?: DashboardFeesDto | null;
   isLoading: boolean;
 }) {
   const students = useRolePermission("students");
   const teachers = useRolePermission("teachers");
   const classes = useRolePermission("classes");
-  const sections = useRolePermission("sections");
-  const subjects = useRolePermission("subjects");
   const studentAttendance = useRolePermission("student_attendance");
   const teacherAttendance = useRolePermission("teacher_attendance");
-  const leaveRequests = useRolePermission("leave_requests");
+  const feesPermission = useRolePermission("fees");
+
+  const pending = isLoading ? "…" : undefined;
 
   const tiles: StatTile[] = [];
 
@@ -88,30 +93,6 @@ export default function DashboardStatGrid({
     });
   }
 
-  if (sections.canView) {
-    tiles.push({
-      key: "sections",
-      label: "Sections",
-      value: formatCount(stats?.sections),
-      hint: "Active sections",
-      href: "/sections",
-      icon: LuLayers,
-      tone: "bg-primary/10 text-primary",
-    });
-  }
-
-  if (subjects.canView) {
-    tiles.push({
-      key: "subjects",
-      label: "Subjects",
-      value: formatCount(stats?.subjects),
-      hint: "Active subjects",
-      href: "/subjects",
-      icon: LuBookOpen,
-      tone: "bg-info/10 text-info",
-    });
-  }
-
   if (studentAttendance.canView) {
     tiles.push({
       key: "student-attendance",
@@ -136,23 +117,69 @@ export default function DashboardStatGrid({
     });
   }
 
-  if (leaveRequests.canView) {
-    tiles.push({
-      key: "pending-leaves",
-      label: "Pending leaves",
-      value: formatCount(stats?.pendingLeaveRequests),
-      hint: "Awaiting approval",
-      href: "/leave-requests",
-      icon: LuInbox,
-      tone: "bg-secondary/20 text-warning",
-    });
+  if (feesPermission.canView && (fees || isLoading)) {
+    tiles.push(
+      {
+        key: "fee-expected",
+        label: "Fees expected",
+        value: pending ?? formatRupees(fees?.expected ?? 0),
+        hint: "Billed this month",
+        href: "/fees",
+        icon: LuFileText,
+        tone: "bg-info/10 text-info",
+      },
+      {
+        key: "fee-collected",
+        label: "Fees collected",
+        value: pending ?? formatRupees(fees?.collected ?? 0),
+        hint: `${fees?.fullyPaid ?? 0}/${fees?.students ?? 0} fully paid`,
+        href: "/fees",
+        icon: LuWallet,
+        tone: "bg-success/10 text-success",
+      },
+      {
+        key: "fee-outstanding",
+        label: "Fees outstanding",
+        value: pending ?? formatRupees(fees?.outstanding ?? 0),
+        hint: "Balance to collect",
+        href: "/fees",
+        icon: LuCircleAlert,
+        tone: "bg-secondary/20 text-warning",
+      },
+      {
+        key: "fee-overdue",
+        label: "Students overdue",
+        value: isLoading
+          ? "…"
+          : (fees?.overdueStudents ?? 0).toLocaleString("en-US"),
+        hint:
+          (fees?.overdueStudents ?? 0) > 0
+            ? `${formatRupees(fees?.overdueAmount ?? 0)} to recover`
+            : "Nothing overdue",
+        href: "/fees",
+        icon: LuUserX,
+        tone:
+          (fees?.overdueStudents ?? 0) > 0
+            ? "bg-danger/10 text-danger"
+            : "bg-success/10 text-success",
+      },
+      {
+        key: "fee-rate",
+        label: "Collection rate",
+        value: isLoading ? "…" : `${fees?.collectionRate ?? 0}%`,
+        hint: "Collected vs expected",
+        href: "/fees",
+        icon: LuPercent,
+        tone: "bg-primary/10 text-primary",
+      },
+    );
   }
 
   if (tiles.length === 0) return null;
 
   return (
     <section
-      className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+      className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5"
       aria-label="School statistics"
     >
       {tiles.map((tile) => {
@@ -164,24 +191,27 @@ export default function DashboardStatGrid({
             href={tile.href}
             className="group block h-full rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            <SectionCard className="h-full transition group-hover:border-primary/40 group-hover:shadow-sm">
-              <div className="flex items-start justify-between gap-3">
+            <SectionCard
+              size="sm"
+              className="h-full transition group-hover:border-primary/40 group-hover:shadow-sm"
+            >
+              <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-gray">
+                  <p className="truncate text-xs font-semibold text-gray">
                     {tile.label}
                   </p>
-                  <p className="mt-3 text-3xl leading-none font-extrabold tracking-tight tabular-nums text-dark">
+                  <p className="mt-2 text-lg leading-none font-extrabold tracking-tight tabular-nums text-dark">
                     {isLoading ? "…" : tile.value}
                   </p>
-                  <p className="mt-2 truncate text-xs font-medium text-gray">
+                  <p className="mt-1.5 truncate text-[11px] font-medium text-gray">
                     {tile.hint}
                   </p>
                 </div>
                 <span
                   aria-hidden="true"
-                  className={`flex size-11 shrink-0 items-center justify-center rounded-md ${tile.tone}`}
+                  className={`flex size-8 shrink-0 items-center justify-center rounded-md ${tile.tone}`}
                 >
-                  <Icon size={20} />
+                  <Icon size={15} />
                 </span>
               </div>
             </SectionCard>
