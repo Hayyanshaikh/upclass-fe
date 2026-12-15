@@ -12,6 +12,7 @@ export default function DatePicker({
   pastOnly = false,
   minDate,
   maxDate,
+  disabledDate,
   onChange,
 }: DatePickerProps) {
   return (
@@ -33,7 +34,8 @@ export default function DatePicker({
         disabledDate={(date) =>
           (pastOnly && date.isAfter(dayjs(), "day")) ||
           Boolean(minDate && date.isBefore(minDate, "day")) ||
-          Boolean(maxDate && date.isAfter(maxDate, "day"))
+          Boolean(maxDate && date.isAfter(maxDate, "day")) ||
+          Boolean(disabledDate?.(date))
         }
       />
     </Form.Item>

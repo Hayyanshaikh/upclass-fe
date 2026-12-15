@@ -12,6 +12,7 @@ export default function DateRangePicker({
   pastOnly = false,
   minDate,
   maxDate,
+  disabledDate,
   onChange,
 }: any) {
   const { RangePicker } = AntDatePicker;
@@ -34,7 +35,8 @@ export default function DateRangePicker({
         disabledDate={(date) =>
           (pastOnly && date.isAfter(dayjs(), "day")) ||
           Boolean(minDate && date.isBefore(minDate, "day")) ||
-          Boolean(maxDate && date.isAfter(maxDate, "day"))
+          Boolean(maxDate && date.isAfter(maxDate, "day")) ||
+          Boolean(disabledDate?.(date))
         }
       />
     </Form.Item>

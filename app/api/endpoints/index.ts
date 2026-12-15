@@ -5,6 +5,7 @@ export * from './app/app';
 export * from './auth/auth';
 export * from './classes/classes';
 export * from './dashboard/dashboard';
+export * from './exams/exams';
 export * from './fee-structures/fee-structures';
 export * from './fees/fees';
 export * from './leave-policies/leave-policies';
