@@ -14,6 +14,7 @@ import Switch from "@/components/ui/Switch";
 import TextArea from "@/components/ui/TextArea";
 import MobileSheet from "@/components/mobile/ui/MobileSheet";
 import { useTeacherDropdown } from "@/hooks/useTeacherDropdown";
+import { useWorkingDays } from "@/hooks/useWorkingDays";
 import {
   useLeaveRequestsControllerCreate,
   useLeaveRequestsControllerMyBalance,
@@ -73,7 +74,17 @@ export default function MobileApplyLeaveForm({
   }));
 
   const { options: teacherOptions } = useTeacherDropdown();
+  const { days: workingDays, isLoading: isWorkingDaysLoading } =
+    useWorkingDays();
+  const workingDayKeys = new Set(
+    workingDays.map((day) => day.key.toLowerCase()),
+  );
   const { mutateAsync: createRequest } = useLeaveRequestsControllerCreate();
+
+  function isNonWorkingDay(date: Dayjs) {
+    if (isWorkingDaysLoading || workingDayKeys.size === 0) return false;
+    return !workingDayKeys.has(date.format("dddd").toLowerCase());
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -267,12 +278,18 @@ export default function MobileApplyLeaveForm({
           />
 
           <div className="grid grid-cols-2 gap-3">
-            <DatePicker name="fromDate" label="From date" isRequird />
+            <DatePicker
+              name="fromDate"
+              label="From date"
+              isRequird
+              disabledDate={isNonWorkingDay}
+            />
             <DatePicker
               name="toDate"
               label="To date"
               isRequird
               minDate={values.fromDate}
+              disabledDate={isNonWorkingDay}
             />
           </div>
 

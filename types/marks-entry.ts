@@ -1,5 +1,3 @@
-import type { Exam } from "@/types/exam";
-
 export type MarksEntryStudent = {
   id: string;
   roll: string;
@@ -9,12 +7,7 @@ export type MarksEntryStudent = {
   remarks: string;
 };
 
-export type MarksEntryProps = {
-  exam: Exam;
-};
-
 export type MarksEntryCellProps = {
   student: MarksEntryStudent;
   totalMarks: number;
 };
-

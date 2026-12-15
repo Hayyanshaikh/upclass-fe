@@ -57,6 +57,7 @@ export type TableToolbarProps = {
   showSearch?: boolean;
   filterFields?: FilterField[];
   filterValues?: Record<string, unknown>;
+  defaultFiltersOpen?: boolean;
   onValuesChange?: (changedValues: Record<string, unknown>) => void;
   actions?: TableAction[];
 };

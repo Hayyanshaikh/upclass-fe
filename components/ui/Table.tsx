@@ -140,6 +140,7 @@ export default function Table<
   showSearch = true,
   filterFields = [],
   filterValues,
+  defaultFiltersOpen = false,
   onFilterValuesChange,
   actions = [],
   header: cardHeader,
@@ -207,6 +208,7 @@ export default function Table<
           searchValue={searchValue}
           filterFields={filterFields}
           filterValues={filterValues}
+          defaultFiltersOpen={defaultFiltersOpen}
           onValuesChange={handleToolbarValuesChange}
           actions={visibleActions}
         />

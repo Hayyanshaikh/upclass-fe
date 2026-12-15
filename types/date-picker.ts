@@ -7,5 +7,6 @@ export type DatePickerProps = {
   pastOnly?: boolean;
   minDate?: Dayjs;
   maxDate?: Dayjs;
+  disabledDate?: (date: Dayjs) => boolean;
   onChange?: (value: Dayjs | null) => void;
 };

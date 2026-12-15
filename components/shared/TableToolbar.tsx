@@ -16,10 +16,11 @@ export default function TableToolbar({
   showSearch = true,
   filterFields = [],
   filterValues,
+  defaultFiltersOpen = false,
   onValuesChange,
   actions = [],
 }: TableToolbarProps) {
-  const [showFilters, setShowFilters] = useState(false);
+  const [showFilters, setShowFilters] = useState(defaultFiltersOpen);
   const [form] = Form.useForm();
   const filterId = useId();
   const formValues = useMemo(

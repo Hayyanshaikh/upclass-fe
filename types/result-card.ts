@@ -1,16 +1,5 @@
-import type { ExamResult } from "@/types/exam-results";
+import type { ResultCardDataDto, ResultCardSubjectDto } from "@/app/api/schemas";
 
-export type ResultCardSubject = {
-  subject: string;
-  total: number;
-  passing: number;
-  obtained: number;
-  grade: ExamResult["grade"];
-};
+export type ResultCardSubject = ResultCardSubjectDto;
 
-export type ResultCardDetails = {
-  guardian: string;
-  className: string;
-  remarks: string;
-  subjects: ResultCardSubject[];
-};
+export type ResultCardData = ResultCardDataDto;

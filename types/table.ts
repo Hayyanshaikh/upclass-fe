@@ -21,6 +21,7 @@ export type TableProps<
   showSearch?: boolean;
   filterFields?: FilterField[];
   filterValues?: Partial<TFilters>;
+  defaultFiltersOpen?: boolean;
   onFilterValuesChange?: (changedValues: Partial<TFilters>) => void;
   actions?: TableAction[];
   header?: ReactNode;

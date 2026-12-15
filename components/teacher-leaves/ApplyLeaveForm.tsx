@@ -23,6 +23,7 @@ import {
 } from "@/app/api/endpoints";
 import { LeaveRequestDtoStatus } from "@/app/api/schemas";
 import { useTeacherDropdown } from "@/hooks/useTeacherDropdown";
+import { useWorkingDays } from "@/hooks/useWorkingDays";
 import {
   getLeaveRequestErrorMessage,
   leaveRequestDaysLabel,
@@ -74,7 +75,17 @@ export default function ApplyLeaveForm() {
   }));
 
   const { options: teacherOptions } = useTeacherDropdown();
+  const { days: workingDays, isLoading: isWorkingDaysLoading } =
+    useWorkingDays();
+  const workingDayKeys = new Set(
+    workingDays.map((day) => day.key.toLowerCase()),
+  );
   const { mutateAsync: createRequest } = useLeaveRequestsControllerCreate();
+
+  function isNonWorkingDay(date: Dayjs) {
+    if (isWorkingDaysLoading || workingDayKeys.size === 0) return false;
+    return !workingDayKeys.has(date.format("dddd").toLowerCase());
+  }
 
   useEffect(() => {
     const firstPolicy = balanceData?.data?.[0];
@@ -249,6 +260,7 @@ export default function ApplyLeaveForm() {
                   name="dateRange"
                   label="Leave dates"
                   isRequird
+                  disabledDate={isNonWorkingDay}
                 />
                 <div className="sm:col-span-2">
                   <Checkbox name="halfDay" label="Half day" />
