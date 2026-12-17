@@ -6,12 +6,23 @@ export type MobileListSearch = {
   onChange: (value: string) => void;
 };
 
-export type MobileListFilterField = {
+export type MobileListSelectFilterField = {
+  type?: "select";
   name: string;
   label: string;
   placeholder?: string;
   options: SelectOption[];
 };
+
+export type MobileListDateFilterField = {
+  type: "date";
+  name: string;
+  label: string;
+};
+
+export type MobileListFilterField =
+  | MobileListSelectFilterField
+  | MobileListDateFilterField;
 
 export type MobileListFiltersConfig<
   TFilters extends object = Record<string, unknown>,

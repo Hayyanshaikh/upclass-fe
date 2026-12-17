@@ -20,6 +20,7 @@ import {
   LuPackage,
   LuInbox,
   LuCrown,
+  LuClipboardList,
 } from "react-icons/lu";
 
 export const menuItems: NavItem[] = [
@@ -137,6 +138,14 @@ export const menuItems: NavItem[] = [
     icon: LuFileText,
     permission: "exams_results.view",
     moduleKey: "exams_results",
+  },
+  {
+    group: "Academics",
+    label: "Work Management",
+    href: "/work-management",
+    icon: LuClipboardList,
+    permission: "work_management.view",
+    moduleKey: "work_management",
   },
 
   // Finance

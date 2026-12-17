@@ -29,3 +29,4 @@ export * from './teachers/teachers';
 export * from './timetable/timetable';
 export * from './uploads/uploads';
 export * from './users/users';
+export * from './work-management/work-management';
