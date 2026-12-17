@@ -185,7 +185,10 @@ function WorkEntryFormContent({
   const isBusy = isCreating || isUpdating || isUploading;
 
   const watchedDetails = Form.useWatch("details", { form, preserve: true });
-  const details = { ...(initialValues.details ?? {}), ...(watchedDetails ?? {}) };
+  const details = {
+    ...(initialValues.details ?? {}),
+    ...(watchedDetails ?? {}),
+  };
 
   const tab = getWorkTabByType(type);
   const typeLabel = workEntryTypeLabels[type];

@@ -1,14 +1,10 @@
 "use client";
 
 import {
-  useClassesControllerFindAll,
   useClassesControllerLookup,
+  useTimetableControllerFindClassSections,
 } from "@/app/api/endpoints";
-import type { ClassesListResponse } from "@/types/class-management";
 import { useMemo } from "react";
-
-const withClassPrefix = (name: string) =>
-  /^class\b/i.test(name.trim()) ? name.trim() : `Class ${name.trim()}`;
 
 type ClassDropdownOption = {
   label: string;
@@ -20,28 +16,25 @@ export const useClassDropdown = (withSection = false) => {
   const lookupQuery = useClassesControllerLookup({
     query: { enabled: !withSection },
   });
-  const findAllQuery = useClassesControllerFindAll<ClassesListResponse>(
-    { limit: 1000 },
-    { query: { enabled: withSection } },
-  );
+  const classSectionsQuery = useTimetableControllerFindClassSections({
+    query: { enabled: withSection },
+  });
 
   const options = useMemo<ClassDropdownOption[]>(() => {
     if (withSection) {
-      return (findAllQuery.data?.data ?? []).flatMap((item) =>
-        item.sections.map((section) => ({
-          label: `${withClassPrefix(item.name)}-${section.section.name}`,
-          value: section.id,
-          classId: item.id,
-        })),
-      );
+      return (classSectionsQuery.data?.data ?? []).map((item) => ({
+        label: item.name,
+        value: item.id,
+        classId: item.classId,
+      }));
     }
     return (lookupQuery.data?.data ?? []).map((item) => ({
       label: item.name,
       value: item.id,
     }));
-  }, [withSection, findAllQuery.data, lookupQuery.data]);
+  }, [withSection, classSectionsQuery.data, lookupQuery.data]);
 
-  const activeQuery = withSection ? findAllQuery : lookupQuery;
+  const activeQuery = withSection ? classSectionsQuery : lookupQuery;
 
   return {
     options,
