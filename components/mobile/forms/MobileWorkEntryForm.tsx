@@ -490,6 +490,8 @@ function MobileWorkEntryFormContent({
     if (shouldNavigate) router.push(listHref);
   }
 
+  if (subjectsLoading) return <Loader />;
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-2">
@@ -556,19 +558,7 @@ function MobileWorkEntryFormContent({
               {subjectError}
             </p>
           )}
-          {subjectsLoading ? (
-            <div
-              className="flex flex-col gap-2 rounded-lg border border-border p-2"
-              aria-hidden="true"
-            >
-              {[0, 1, 2].map((item) => (
-                <span
-                  key={item}
-                  className="h-12 animate-pulse rounded-md bg-foreground"
-                />
-              ))}
-            </div>
-          ) : allRows.length === 0 ? (
+          {allRows.length === 0 ? (
             <p className="rounded-md border border-dashed border-border px-3 py-2 text-xs text-gray">
               No subjects found. Add subjects first to attach one.
             </p>

@@ -1,15 +1,26 @@
 "use client";
 
 import Link from "next/link";
+import { LuAlignLeft, LuHouse } from "react-icons/lu";
 import { usePathname } from "next/navigation";
-import { mobileNavItems, platformNavItems } from "@/constants/mobile-nav";
 import { useStorageStore } from "@/stores/storage";
-import {
-  getSubscriptionModules,
-  isNavItemAllowed,
-} from "@/utils/subscription-access";
+import { getAllowedMenuItems } from "@/utils/subscription-access";
 import type { LoginResponseUserDto } from "@/app/api/schemas";
 import type { NavItem } from "@/types/menu";
+
+const homeItem: NavItem = {
+  label: "Home",
+  href: "/",
+  icon: LuHouse,
+  permission: "",
+};
+
+const moreItem: NavItem = {
+  label: "More",
+  href: "/actions",
+  icon: LuAlignLeft,
+  permission: "",
+};
 
 type MobileNavItemProps = {
   item: NavItem;
@@ -29,19 +40,21 @@ function MobileNavItem({ item, pathname }: MobileNavItemProps) {
   return (
     <Link
       href={item.href}
-      className={`flex min-h-14 flex-1 flex-col items-center justify-end gap-0.5 text-xs font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary active:opacity-70 ${
+      className={`flex min-h-14 min-w-0 flex-1 flex-col items-center justify-end gap-0.5 px-1 text-[11px] leading-4 font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary active:opacity-70 ${
         active ? "text-primary" : "text-gray"
       }`}
     >
       <span
-        className={`flex  items-center justify-center rounded-full ${
+        className={`flex items-center justify-center rounded-full ${
           active ? "bg-primary text-white size-10 p-2" : "size-8"
         }`}
       >
         <Icon size={20} />
       </span>
 
-      {item.label}
+      <span className="w-full truncate text-center">
+        {item.shortLabel ?? item.label}
+      </span>
     </Link>
   );
 }
@@ -53,15 +66,10 @@ export default function MobileBottomNav() {
     | LoginResponseUserDto
     | undefined;
 
-  const permissionKeys =
-    user?.role?.permissions?.map((permission) => permission.key) ?? [];
-  const isPlatformUser = !user?.school?.id;
-  const modules = getSubscriptionModules(user);
-
-  const sourceItems = isPlatformUser ? platformNavItems : mobileNavItems;
-  const items = sourceItems.filter((item) =>
-    isNavItemAllowed(item, { permissionKeys, modules, isPlatformUser }),
-  );
+  const middleItems = getAllowedMenuItems(user)
+    .filter((item) => item.href !== "/")
+    .slice(0, 3);
+  const items = [homeItem, ...middleItems, moreItem];
 
   return (
     <nav className="shrink-0 border-t pb-2 border-border bg-background">

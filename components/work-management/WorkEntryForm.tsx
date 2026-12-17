@@ -433,6 +433,8 @@ function WorkEntryFormContent({
     }
   }
 
+  if (subjectsLoading) return <Loader />;
+
   return (
     <div>
       <PageHeader
@@ -524,22 +526,7 @@ function WorkEntryFormContent({
         </SectionCard>
 
         <SectionCard title="Subject details" className="h-auto!">
-          {subjectsLoading ? (
-            <div
-              className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)]"
-              aria-hidden="true"
-            >
-              <div className="flex h-fit flex-col gap-1 rounded-lg border border-border bg-foreground/50 p-1.5">
-                {[0, 1, 2, 3].map((item) => (
-                  <span
-                    key={item}
-                    className="h-10 animate-pulse rounded-md bg-foreground"
-                  />
-                ))}
-              </div>
-              <span className="h-40 animate-pulse rounded-md bg-foreground" />
-            </div>
-          ) : allRows.length === 0 ? (
+          {allRows.length === 0 ? (
             <p className="rounded-md border border-dashed border-border px-3 py-4 text-sm text-gray">
               No subjects found. Add subjects first to attach one.
             </p>

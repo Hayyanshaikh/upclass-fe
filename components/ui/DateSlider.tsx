@@ -19,9 +19,7 @@ export type DateSliderProps = {
   disabled?: boolean;
   allowClear?: boolean;
   ariaLabel?: string;
-  placeholder?: string;
   className?: string;
-  windowSize?: number;
 };
 
 const DATE_FORMAT = "YYYY-MM-DD";
@@ -37,6 +35,10 @@ function clampDate(
   return next;
 }
 
+function monthKey(date: Dayjs) {
+  return date.startOf("month").format(DATE_FORMAT);
+}
+
 export default function DateSlider({
   value,
   onChange,
@@ -46,9 +48,7 @@ export default function DateSlider({
   disabled = false,
   allowClear = false,
   ariaLabel = "Date",
-  placeholder = "Pick a date",
   className = "",
-  windowSize = 15,
 }: DateSliderProps) {
   const today = dayjs().format(DATE_FORMAT);
   const workingKey = (workingDays ?? [])
@@ -88,112 +88,83 @@ export default function DateSlider({
     return clamped;
   }
 
-  const [center, setCenter] = useState<string>(() =>
-    clampAndSnap(
-      value ? dayjs(value) : clampDate(dayjs(), minDate, maxDate),
-    ).format(DATE_FORMAT),
+  const [month, setMonth] = useState<string>(() =>
+    monthKey(
+      clampAndSnap(value ? dayjs(value) : clampDate(dayjs(), minDate, maxDate)),
+    ),
   );
   const stripRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (value) {
-      setCenter((previous) => {
-        const next = clampAndSnap(dayjs(value)).format(DATE_FORMAT);
-        return next === previous ? previous : next;
-      });
+      setMonth(monthKey(dayjs(value)));
     }
-  }, [value, workingKey, minDate, maxDate]);
+  }, [value]);
 
   useEffect(() => {
-    setCenter((previous) => {
-      const next = clampAndSnap(dayjs(previous)).format(DATE_FORMAT);
-      return next === previous ? previous : next;
+    setMonth((previous) => {
+      const first = dayjs(previous);
+      if (minDate && first.endOf("month").isBefore(dayjs(minDate), "day")) {
+        return monthKey(dayjs(minDate));
+      }
+      if (maxDate && first.isAfter(dayjs(maxDate), "day")) {
+        return monthKey(dayjs(maxDate));
+      }
+      return previous;
     });
-  }, [minDate, maxDate, workingKey]);
+  }, [minDate, maxDate]);
 
-  const half = Math.floor(windowSize / 2);
   const days = useMemo(() => {
-    const centerDay = dayjs(center);
-    if (!isFiltered) {
-      return Array.from({ length: windowSize }, (_, index) =>
-        centerDay.add(index - half, "day"),
-      );
+    const monthStart = dayjs(month).startOf("month");
+    const total = monthStart.daysInMonth();
+    const list: Dayjs[] = [];
+    for (let index = 0; index < total; index += 1) {
+      const day = monthStart.add(index, "day");
+      if (!isFiltered || workingSet.has(day.format("dddd").toUpperCase())) {
+        list.push(day);
+      }
     }
+    return list;
+  }, [month, isFiltered, workingSet]);
 
-    const past: Dayjs[] = [];
-    let cursor = centerDay;
-    for (let step = 0; step < 240 && past.length < half; step += 1) {
-      cursor = cursor.subtract(1, "day");
-      if (isAllowedDay(cursor)) past.push(cursor);
-    }
-    const future: Dayjs[] = [];
-    cursor = centerDay;
-    const futureCount = Math.max(0, windowSize - half - 1);
-    for (let step = 0; step < 240 && future.length < futureCount; step += 1) {
-      cursor = cursor.add(1, "day");
-      if (isAllowedDay(cursor)) future.push(cursor);
-    }
-
-    return [
-      ...past.reverse(),
-      ...(isAllowedDay(centerDay) ? [centerDay] : []),
-      ...future,
-    ];
-  }, [center, half, windowSize, isFiltered, workingSet]);
   const selectedDate = value ? dayjs(value).format(DATE_FORMAT) : null;
 
   useEffect(() => {
     const strip = stripRef.current;
     if (!strip) return;
-    const targetDate =
-      selectedDate && strip.querySelector(`[data-date="${selectedDate}"]`)
-        ? selectedDate
-        : center;
-    const target = strip.querySelector<HTMLElement>(
-      `[data-date="${targetDate}"]`,
-    );
-    if (!target) return;
+    const target = selectedDate
+      ? strip.querySelector<HTMLElement>(`[data-date="${selectedDate}"]`)
+      : null;
+    if (!target) {
+      strip.scrollTo({ left: 0, behavior: "smooth" });
+      return;
+    }
     const left =
       target.offsetLeft - (strip.clientWidth - target.offsetWidth) / 2;
     strip.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
-  }, [selectedDate, center, windowSize, half]);
+  }, [selectedDate, month]);
 
   function selectDate(date: Dayjs) {
     if (disabled || isOutOfRange(date) || !isAllowedDay(date)) return;
     const next = date.format(DATE_FORMAT);
-    setCenter(next);
+    setMonth(monthKey(date));
     onChange?.(next);
   }
 
-  function moveCenter(from: string, direction: 1 | -1, steps: number): string {
-    const start = dayjs(from);
-    let cursor = start;
-    let moved = 0;
-    for (let guard = 0; guard < 240 && moved < steps; guard += 1) {
-      const next = cursor.add(direction, "day");
-      if (isOutOfRange(next)) break;
-      cursor = next;
-      if (isAllowedDay(next)) moved += 1;
-    }
-    let result = cursor;
-    for (let guard = 0; guard < 15 && !isAllowedDay(result); guard += 1) {
-      result = result.subtract(direction, "day");
-    }
-    return result.format(DATE_FORMAT);
-  }
-
-  function shiftDates(daysToMove: number) {
+  function shiftMonth(direction: 1 | -1) {
     if (disabled) return;
-    const direction = daysToMove < 0 ? -1 : 1;
-    const target = moveCenter(center, direction, Math.abs(daysToMove));
-    if (target === center) return;
-    setCenter(target);
+    setMonth(
+      monthKey(dayjs(month).add(direction, "month").startOf("month")),
+    );
   }
 
-  const previousCenter = moveCenter(center, -1, Math.max(1, half));
-  const nextCenter = moveCenter(center, 1, Math.max(1, half));
-  const canGoBack = previousCenter !== center;
-  const canGoForward = nextCenter !== center;
+  const monthStart = dayjs(month).startOf("month");
+  const canGoBack =
+    !minDate ||
+    !monthStart.subtract(1, "month").endOf("month").isBefore(dayjs(minDate), "day");
+  const canGoForward =
+    !maxDate ||
+    !monthStart.add(1, "month").startOf("month").isAfter(dayjs(maxDate), "day");
   const todayDisabled =
     isOutOfRange(dayjs(today)) || !isAllowedDay(dayjs(today));
 
@@ -215,7 +186,7 @@ export default function DateSlider({
           <span className="truncate">
             {selectedDate
               ? dayjs(selectedDate).format("ddd, DD MMM YYYY")
-              : placeholder}
+              : dayjs(month).format("MMMM YYYY")}
           </span>
         </p>
 
@@ -241,18 +212,18 @@ export default function DateSlider({
           )}
           <button
             type="button"
-            aria-label="Previous dates"
+            aria-label="Previous month"
             disabled={disabled || !canGoBack}
-            onClick={() => shiftDates(-half)}
+            onClick={() => shiftMonth(-1)}
             className="flex size-8 cursor-pointer items-center justify-center rounded-md border border-border text-dark hover:bg-foreground focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40"
           >
             <LuChevronLeft size={16} aria-hidden="true" />
           </button>
           <button
             type="button"
-            aria-label="Next dates"
+            aria-label="Next month"
             disabled={disabled || !canGoForward}
-            onClick={() => shiftDates(half)}
+            onClick={() => shiftMonth(1)}
             className="flex size-8 cursor-pointer items-center justify-center rounded-md border border-border text-dark hover:bg-foreground focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40"
           >
             <LuChevronRight size={16} aria-hidden="true" />
@@ -264,51 +235,57 @@ export default function DateSlider({
         ref={stripRef}
         className="relative flex gap-1.5 overflow-x-auto scroll-smooth pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {days.map((day) => {
-          const dateValue = day.format(DATE_FORMAT);
-          const isSelected = selectedDate === dateValue;
-          const isToday = today === dateValue;
-          const unavailable = disabled || isOutOfRange(day);
+        {days.length === 0 ? (
+          <p className="w-full py-2 text-center text-xs text-gray">
+            No working days in this month.
+          </p>
+        ) : (
+          days.map((day) => {
+            const dateValue = day.format(DATE_FORMAT);
+            const isSelected = selectedDate === dateValue;
+            const isToday = today === dateValue;
+            const unavailable = disabled || isOutOfRange(day);
 
-          return (
-            <button
-              key={dateValue}
-              type="button"
-              data-date={dateValue}
-              aria-pressed={isSelected}
-              aria-label={`${day.format("dddd, DD MMMM YYYY")}${
-                isSelected ? ", selected" : ""
-              }`}
-              disabled={unavailable}
-              onClick={() => selectDate(day)}
-              className={`flex min-w-12 flex-1 cursor-pointer flex-col items-center rounded-md border py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary disabled:cursor-not-allowed ${
-                isSelected
-                  ? "border-primary bg-primary text-background"
-                  : isToday
-                    ? "border-primary bg-primary/5 text-primary"
-                    : "border-transparent bg-foreground text-dark hover:border-border"
-              } ${unavailable && !isSelected ? "opacity-40" : ""}`}
-            >
-              <span
-                className={`text-[10px] font-semibold uppercase ${
-                  isSelected ? "text-background/80" : "text-gray"
+            return (
+              <button
+                key={dateValue}
+                type="button"
+                data-date={dateValue}
+                aria-pressed={isSelected}
+                aria-label={`${day.format("dddd, DD MMMM YYYY")}${
+                  isSelected ? ", selected" : ""
                 }`}
+                disabled={unavailable}
+                onClick={() => selectDate(day)}
+                className={`flex min-w-12 flex-1 cursor-pointer flex-col items-center rounded-md border py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary disabled:cursor-not-allowed ${
+                  isSelected
+                    ? "border-primary bg-primary text-background"
+                    : isToday
+                      ? "border-primary bg-primary/5 text-primary"
+                      : "border-transparent bg-foreground text-dark hover:border-border"
+                } ${unavailable && !isSelected ? "opacity-40" : ""}`}
               >
-                {day.format("ddd")}
-              </span>
-              <span className="text-sm leading-5 font-extrabold">
-                {day.format("D")}
-              </span>
-              <span
-                className={`text-[10px] font-medium ${
-                  isSelected ? "text-background/80" : "text-gray"
-                }`}
-              >
-                {day.format("MMM")}
-              </span>
-            </button>
-          );
-        })}
+                <span
+                  className={`text-[10px] font-semibold uppercase ${
+                    isSelected ? "text-background/80" : "text-gray"
+                  }`}
+                >
+                  {day.format("ddd")}
+                </span>
+                <span className="text-sm leading-5 font-extrabold">
+                  {day.format("D")}
+                </span>
+                <span
+                  className={`text-[10px] font-medium ${
+                    isSelected ? "text-background/80" : "text-gray"
+                  }`}
+                >
+                  {day.format("MMM")}
+                </span>
+              </button>
+            );
+          })
+        )}
       </div>
     </div>
   );

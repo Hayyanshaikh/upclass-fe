@@ -53,6 +53,7 @@ export const menuItems: NavItem[] = [
   {
     group: "Platform",
     label: "Subscription Requests",
+    shortLabel: "Requests",
     href: "/subscription-requests",
     icon: LuInbox,
     permission: "subscriptions.view",
@@ -100,6 +101,7 @@ export const menuItems: NavItem[] = [
   {
     group: "Attendance",
     label: "Student Attendance",
+    shortLabel: "Attendance",
     href: "/attendance/students",
     icon: LuClipboardCheck,
     permission: "student_attendance.view",
@@ -108,6 +110,7 @@ export const menuItems: NavItem[] = [
   {
     group: "Attendance",
     label: "Teacher Attendance",
+    shortLabel: "Teacher Att.",
     href: "/attendance/teachers",
     icon: LuUsersRound,
     permission: "teacher_attendance.view",
@@ -116,6 +119,7 @@ export const menuItems: NavItem[] = [
   {
     group: "Attendance",
     label: "Mark Attendance",
+    shortLabel: "Mark Att.",
     href: "/mark-attendance",
     icon: LuClock,
     permission: "mark_attendance.create",
@@ -134,6 +138,7 @@ export const menuItems: NavItem[] = [
   {
     group: "Academics",
     label: "Exams & Results",
+    shortLabel: "Exams",
     href: "/exams",
     icon: LuFileText,
     permission: "exams_results.view",
@@ -142,6 +147,7 @@ export const menuItems: NavItem[] = [
   {
     group: "Academics",
     label: "Work Management",
+    shortLabel: "Work",
     href: "/work-management",
     icon: LuClipboardList,
     permission: "work_management.view",
@@ -160,6 +166,7 @@ export const menuItems: NavItem[] = [
   {
     group: "Finance",
     label: "Fee Structure",
+    shortLabel: "Fee Struct.",
     href: "/fee-structure",
     icon: LuReceiptText,
     permission: "fee_structure.view",
@@ -180,6 +187,7 @@ export const menuItems: NavItem[] = [
   {
     group: "System",
     label: "Leave Requests",
+    shortLabel: "Leaves",
     href: "/leave-requests",
     icon: LuCalendarDays,
     permission: "leave_requests.view",
@@ -188,6 +196,7 @@ export const menuItems: NavItem[] = [
   {
     group: "System",
     label: "Teacher Leaves",
+    shortLabel: "T. Leaves",
     href: "/teacher-leaves",
     icon: LuCalendarDays,
     permission: "teacher_leaves.view",

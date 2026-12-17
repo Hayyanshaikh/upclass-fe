@@ -1,4 +1,5 @@
 import type { LoginResponseUserDto } from "@/app/api/schemas";
+import { menuItems } from "@/constants/menu";
 import type { NavItem } from "@/types/menu";
 
 // Core modules are always available to every school and never part of a plan.
@@ -55,4 +56,15 @@ export function isNavItemAllowed(
   if (isPlatformUser) return true;
 
   return modules?.includes(item.moduleKey) ?? false;
+}
+
+export function getAllowedMenuItems(user?: LoginResponseUserDto): NavItem[] {
+  const permissionKeys =
+    user?.role?.permissions?.map((permission) => permission.key) ?? [];
+  const isPlatformUser = !user?.school?.id;
+  const modules = getSubscriptionModules(user);
+
+  return menuItems.filter((item) =>
+    isNavItemAllowed(item, { permissionKeys, modules, isPlatformUser }),
+  );
 }

@@ -3,15 +3,8 @@
 import Link from "next/link";
 import { LuChevronRight } from "react-icons/lu";
 import MobileSection from "@/components/mobile/ui/MobileSection";
-import {
-  platformQuickActions,
-  quickActions,
-} from "@/constants/mobile-dashboard";
 import { useStorageStore } from "@/stores/storage";
-import {
-  getSubscriptionModules,
-  isNavItemAllowed,
-} from "@/utils/subscription-access";
+import { getAllowedMenuItems } from "@/utils/subscription-access";
 import type { LoginResponseUserDto } from "@/app/api/schemas";
 import { NavItem } from "@/types/menu";
 
@@ -25,7 +18,7 @@ function ActionList({ actions }: { actions: NavItem[] }) {
           <li key={action.href}>
             <Link
               href={action.href}
-              className="flex min-h-14 flex-col items-center gap-2 rounded-md text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:opacity-70"
+              className="flex min-w-0 flex-col items-center gap-2 rounded-md text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:opacity-70"
             >
               <span
                 className={`flex size-11 shrink-0 items-center justify-center rounded-md ${
@@ -36,8 +29,8 @@ function ActionList({ actions }: { actions: NavItem[] }) {
               >
                 <Icon size={20} aria-hidden="true" />
               </span>
-              <span className="text-xs leading-4 font-semibold text-dark">
-                {action.label}
+              <span className="w-full truncate text-xs leading-4 font-semibold text-dark">
+                {action.shortLabel ?? action.label}
               </span>
             </Link>
           </li>
@@ -52,15 +45,9 @@ export default function QuickActions() {
     | LoginResponseUserDto
     | undefined;
 
-  const permissionKeys =
-    user?.role?.permissions?.map((permission) => permission.key) ?? [];
-  const isPlatformUser = !user?.school?.id;
-  const modules = getSubscriptionModules(user);
-
-  const sourceActions = isPlatformUser ? platformQuickActions : quickActions;
-  const actions = sourceActions.filter((action) =>
-    isNavItemAllowed(action, { permissionKeys, modules, isPlatformUser }),
-  );
+  const actions = getAllowedMenuItems(user)
+    .filter((item) => item.href !== "/")
+    .slice(0, 6);
 
   return (
     <MobileSection

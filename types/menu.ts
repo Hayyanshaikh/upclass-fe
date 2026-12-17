@@ -2,6 +2,7 @@ import type { IconType } from "react-icons";
 
 export type NavItem = {
   label: string;
+  shortLabel?: string;
   href: string;
   icon: IconType;
   group?: string;
