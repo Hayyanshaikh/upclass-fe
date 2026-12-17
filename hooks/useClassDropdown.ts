@@ -10,6 +10,12 @@ import { useMemo } from "react";
 const withClassPrefix = (name: string) =>
   /^class\b/i.test(name.trim()) ? name.trim() : `Class ${name.trim()}`;
 
+type ClassDropdownOption = {
+  label: string;
+  value: string;
+  classId?: string;
+};
+
 export const useClassDropdown = (withSection = false) => {
   const lookupQuery = useClassesControllerLookup({
     query: { enabled: !withSection },
@@ -19,12 +25,13 @@ export const useClassDropdown = (withSection = false) => {
     { query: { enabled: withSection } },
   );
 
-  const options = useMemo(() => {
+  const options = useMemo<ClassDropdownOption[]>(() => {
     if (withSection) {
       return (findAllQuery.data?.data ?? []).flatMap((item) =>
         item.sections.map((section) => ({
           label: `${withClassPrefix(item.name)}-${section.section.name}`,
           value: section.id,
+          classId: item.id,
         })),
       );
     }

@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { Form } from "antd";
 import Button from "@/components/ui/Button";
+import DatePicker from "@/components/ui/DatePicker";
 import Select from "@/components/ui/Select";
 import MobileSheet from "@/components/mobile/ui/MobileSheet";
 import type { MobileListFilterField } from "@/types/mobile-list";
@@ -60,17 +61,21 @@ export default function MobileListFilters({
         requiredMark={false}
         className="mt-2 flex flex-col gap-4 [&_.ant-form-item]:mb-0"
       >
-        {fields.map((field) => (
-          <Select
-            key={field.name}
-            name={field.name}
-            label={field.label}
-            placeholder={field.placeholder}
-            options={field.options}
-            allowClear
-            showSearch={false}
-          />
-        ))}
+        {fields.map((field) =>
+          field.type === "date" ? (
+            <DatePicker key={field.name} name={field.name} label={field.label} />
+          ) : (
+            <Select
+              key={field.name}
+              name={field.name}
+              label={field.label}
+              placeholder={field.placeholder}
+              options={field.options}
+              allowClear
+              showSearch={false}
+            />
+          ),
+        )}
       </Form>
 
       <div className="mt-5 flex gap-2">
