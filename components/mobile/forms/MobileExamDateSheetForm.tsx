@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { Form } from "antd";
+import dayjs from "dayjs";
 import type { Dayjs } from "dayjs";
 import Button from "@/components/ui/Button";
 import DatePicker from "@/components/ui/DatePicker";
@@ -23,6 +24,8 @@ export type ExamDateSheetValues = {
 type MobileExamDateSheetFormProps = {
   open: boolean;
   initialValues?: ExamDateSheetValues;
+  minDate?: Dayjs;
+  maxDate?: Dayjs;
   onClose: () => void;
   onSave: (values: ExamDateSheetValues) => void;
 };
@@ -30,6 +33,8 @@ type MobileExamDateSheetFormProps = {
 export default function MobileExamDateSheetForm({
   open,
   initialValues,
+  minDate,
+  maxDate,
   onClose,
   onSave,
 }: MobileExamDateSheetFormProps) {
@@ -84,7 +89,34 @@ export default function MobileExamDateSheetForm({
             isRequird
           />
           <div className="grid grid-cols-2 gap-3">
-            <DatePicker name="date" label="Date" isRequird />
+            <DatePicker
+              name="date"
+              label="Date"
+              isRequird
+              minDate={minDate}
+              maxDate={maxDate}
+              rules={[
+                {
+                  validator: (_, value) => {
+                    if (!value || !minDate || !maxDate) {
+                      return Promise.resolve();
+                    }
+                    const day = dayjs(value).startOf("day");
+                    if (
+                      day.isBefore(dayjs(minDate).startOf("day")) ||
+                      day.isAfter(dayjs(maxDate).startOf("day"))
+                    ) {
+                      return Promise.reject(
+                        new Error(
+                          "Date must be between the exam start and end dates.",
+                        ),
+                      );
+                    }
+                    return Promise.resolve();
+                  },
+                },
+              ]}
+            />
             <TimePicker name="startTime" label="Start time" isRequird />
           </div>
           <div className="grid grid-cols-2 gap-3">
