@@ -8,6 +8,7 @@ import type { DatePickerProps } from "@/types/date-picker";
 export default function DatePicker({
   name,
   label,
+  rules,
   isRequird = false,
   pastOnly = false,
   minDate,
@@ -21,7 +22,12 @@ export default function DatePicker({
       layout="vertical"
       label={label && <span className="font-semibold">{label}</span>}
       rules={
-        isRequird ? [{ required: true, message: `${label} is required` }] : []
+        isRequird && !rules?.some((rule) => rule.required)
+          ? [
+              { required: true, message: `${label || name} is required` },
+              ...(rules || []),
+            ]
+          : rules
       }
     >
       <AntDatePicker

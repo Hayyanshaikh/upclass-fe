@@ -131,6 +131,7 @@ function MobileExamFormContent({
 
   const initialValues = buildInitialValues(exam);
   const startDate = Form.useWatch("startDate", form);
+  const endDate = Form.useWatch("endDate", form);
   const showRank =
     Form.useWatch("showRank", form) ?? initialValues.showRank ?? true;
   const notifyParents =
@@ -452,6 +453,8 @@ function MobileExamFormContent({
         initialValues={
           editingIndex !== null ? dateSheet[editingIndex] : undefined
         }
+        minDate={startDate}
+        maxDate={endDate}
         onClose={() => {
           setDateSheetFormOpen(false);
           setEditingIndex(null);

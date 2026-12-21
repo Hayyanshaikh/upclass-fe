@@ -55,6 +55,8 @@ export default function ExamForm({ exam, onSaved }: ExamFormProps) {
   const { mutateAsync: createExam } = useExamsControllerCreate();
   const { mutateAsync: updateExam } = useExamsControllerUpdate();
 
+  const startDate = Form.useWatch("startDate", form);
+  const endDate = Form.useWatch("endDate", form);
   const termSelectOptions = termOptions.map((option) => ({
     label: option.label,
     value: option.label,
@@ -217,8 +219,17 @@ export default function ExamForm({ exam, onSaved }: ExamFormProps) {
               loading={yearsLoading}
               showSearch={false}
             />
-            <DatePicker name="startDate" label="Start date" isRequird />
-            <DatePicker name="endDate" label="End date" isRequird />
+            <DatePicker
+              name="startDate"
+              label="Start date"
+              isRequird
+            />
+            <DatePicker
+              name="endDate"
+              label="End date"
+              isRequird
+              minDate={startDate}
+            />
             <MultiSelect
               name="classes"
               label="Classes"
@@ -250,6 +261,29 @@ export default function ExamForm({ exam, onSaved }: ExamFormProps) {
                         name={[field.name, "date"]}
                         label="Date"
                         isRequird
+                        minDate={startDate}
+                        maxDate={endDate}
+                        rules={[
+                          {
+                            validator: (_, value) => {
+                              if (!value || !startDate || !endDate) {
+                                return Promise.resolve();
+                              }
+                              const day = dayjs(value).startOf("day");
+                              if (
+                                day.isBefore(dayjs(startDate).startOf("day")) ||
+                                day.isAfter(dayjs(endDate).startOf("day"))
+                              ) {
+                                return Promise.reject(
+                                  new Error(
+                                    "Date must be between the exam start and end dates.",
+                                  ),
+                                );
+                              }
+                              return Promise.resolve();
+                            },
+                          },
+                        ]}
                       />
                       <TimePicker
                         name={[field.name, "startTime"]}
