@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { FormInstance } from "antd";
+import dayjs from "dayjs";
 import { isAxiosError } from "axios";
 
 import {
@@ -9,6 +10,14 @@ import {
 import type { UpdateSchoolDto } from "@/app/api/schemas";
 import type { RegisterSettingsTab } from "@/types/settings";
 import { handleImageUpload } from "@/utils/handle-image-upload";
+
+function toTimeValue(time?: string | null) {
+  return time ? dayjs(`2000-01-01T${time}`) : undefined;
+}
+
+function toTimeField(value: unknown) {
+  return dayjs.isDayjs(value) ? value.format("HH:mm") : null;
+}
 
 type UseSchoolProfileSettingsParams = {
   form: FormInstance;
@@ -58,8 +67,8 @@ export function useSchoolProfileSettings({
       dateFormat: schoolData.dateFormat ?? undefined,
       feeDueDate: schoolData.feeDueDate ?? undefined,
       workingDays: schoolData.workingDays ?? [],
-      openingTime: schoolData.openingTime ?? "",
-      closingTime: schoolData.closingTime ?? "",
+      openingTime: toTimeValue(schoolData.openingTime),
+      closingTime: toTimeValue(schoolData.closingTime),
     });
   }
 
@@ -101,8 +110,8 @@ export function useSchoolProfileSettings({
         dateFormat: values.dateFormat,
         feeDueDate: values.feeDueDate ? Number(values.feeDueDate) : undefined,
         workingDays: values.workingDays,
-        openingTime: values.openingTime,
-        closingTime: values.closingTime,
+        openingTime: toTimeField(values.openingTime),
+        closingTime: toTimeField(values.closingTime),
       };
 
       await updateSchoolProfile({
