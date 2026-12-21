@@ -20,6 +20,8 @@ import StatusBadge from "@/components/ui/StatusBadge";
 import Table from "@/components/ui/Table";
 import TimePicker from "@/components/ui/TimePicker";
 import { usePeriodConfigSettings } from "@/hooks/usePeriodConfigSettings";
+import { useSchoolHours } from "@/hooks/useSchoolHours";
+import { disabledTimesOutsideSchoolHours } from "@/utils/school-time-window";
 import { PeriodDtoStatus, PeriodDtoType } from "@/app/api/schemas";
 import type { PeriodDto } from "@/app/api/schemas";
 import { periodStatusOptions, periodTypeOptions } from "@/constants/settings";
@@ -51,6 +53,11 @@ export default function PeriodConfigTab({ schoolId }: { schoolId: string }) {
     updatePeriodRecord,
     deletePeriod,
   } = usePeriodConfigSettings({ schoolId });
+  const { openingTime, closingTime } = useSchoolHours(schoolId);
+  const disabledTime = disabledTimesOutsideSchoolHours(
+    openingTime,
+    closingTime,
+  );
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingPeriod, setEditingPeriod] = useState<PeriodDto | null>(null);
   const [periodToDelete, setPeriodToDelete] = useState<PeriodDto | null>(null);
@@ -237,8 +244,18 @@ export default function PeriodConfigTab({ schoolId }: { schoolId: string }) {
             rules={[{ whitespace: true, message: "Enter period name." }]}
           />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <TimePicker name="startTime" label="Start time" isRequird />
-            <TimePicker name="endTime" label="End time" isRequird />
+            <TimePicker
+              name="startTime"
+              label="Start time"
+              isRequird
+              disabledTime={disabledTime}
+            />
+            <TimePicker
+              name="endTime"
+              label="End time"
+              isRequird
+              disabledTime={disabledTime}
+            />
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Select

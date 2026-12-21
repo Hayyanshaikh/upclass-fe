@@ -10,6 +10,7 @@ import MultiSelect from "@/components/ui/MultiSelect";
 import PhotoUpload from "@/components/ui/PhotoUpload";
 import Select from "@/components/ui/Select";
 import TextArea from "@/components/ui/TextArea";
+import TimePicker from "@/components/ui/TimePicker";
 import {
   DATE_FORMAT_OPTIONS,
   DAYS_OPTIONS,
@@ -212,16 +213,8 @@ export default function MobileSchoolProfileSheet({
               placeholder="Select working days"
               options={DAYS_OPTIONS}
             />
-            <Input
-              name="openingTime"
-              label="School opening time"
-              type="time"
-            />
-            <Input
-              name="closingTime"
-              label="School closing time"
-              type="time"
-            />
+            <TimePicker name="openingTime" label="School opening time" />
+            <TimePicker name="closingTime" label="School closing time" />
           </div>
 
           <div className="mt-3 flex shrink-0 items-center gap-2 border-t border-border pt-3">

@@ -18,6 +18,8 @@ import { PeriodDtoStatus, PeriodDtoType } from "@/app/api/schemas";
 import type { PeriodDto } from "@/app/api/schemas";
 import { periodStatusOptions, periodTypeOptions } from "@/constants/settings";
 import { usePeriodConfigSettings } from "@/hooks/usePeriodConfigSettings";
+import { useSchoolHours } from "@/hooks/useSchoolHours";
+import { disabledTimesOutsideSchoolHours } from "@/utils/school-time-window";
 
 type Feedback = {
   tone: "success" | "error";
@@ -66,6 +68,11 @@ export default function MobilePeriodConfigSheet({
     updatePeriodRecord,
     deletePeriod,
   } = usePeriodConfigSettings({ schoolId });
+  const { openingTime, closingTime } = useSchoolHours(schoolId);
+  const disabledTime = disabledTimesOutsideSchoolHours(
+    openingTime,
+    closingTime,
+  );
 
   function openPeriodForm(period?: PeriodDto) {
     setEditingPeriod(period ?? null);

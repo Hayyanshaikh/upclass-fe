@@ -10,6 +10,7 @@ import Input from "@/components/ui/Input";
 import SectionCard from "@/components/ui/SectionCard";
 import TextArea from "@/components/ui/TextArea";
 import Select from "@/components/ui/Select";
+import TimePicker from "@/components/ui/TimePicker";
 
 import MultiSelect from "../ui/MultiSelect";
 import {
@@ -202,16 +203,14 @@ export default function SchoolProfileTab({
                   options={DAYS_OPTIONS}
                 />
 
-                <Input
+                <TimePicker
                   name="openingTime"
                   label="School opening time"
-                  type="time"
                 />
 
-                <Input
+                <TimePicker
                   name="closingTime"
                   label="School closing time"
-                  type="time"
                 />
               </div>
             </div>
