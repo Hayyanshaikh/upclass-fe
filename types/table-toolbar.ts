@@ -28,7 +28,18 @@ export type DateFilterField = {
   onChange?: (value: Dayjs | null) => void;
 };
 
-export type FilterField = SelectFilterField | DateFilterField;
+export type MonthFilterField = {
+  type: "month";
+  name: string;
+  label: string;
+  value?: Dayjs | null;
+  onChange?: (value: Dayjs | null) => void;
+};
+
+export type FilterField =
+  | SelectFilterField
+  | DateFilterField
+  | MonthFilterField;
 
 export type TableAction = {
   label: string;
@@ -46,6 +57,7 @@ export type TableToolbarProps = {
   showSearch?: boolean;
   filterFields?: FilterField[];
   filterValues?: Record<string, unknown>;
+  defaultFiltersOpen?: boolean;
   onValuesChange?: (changedValues: Record<string, unknown>) => void;
   actions?: TableAction[];
 };

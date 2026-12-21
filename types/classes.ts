@@ -1,8 +1,4 @@
-export type ClassSubject = {
-  subject: string;
-  teacherId: string;
-  periodsPerWeek: number;
-};
+import type { ClassDto, CreateClassDtoStatus } from "@/app/api/schemas";
 
 export type SchoolClass = {
   id: string;
@@ -15,31 +11,29 @@ export type SchoolClass = {
   capacity: number;
   academicYear: string;
   status: "Active" | "Inactive";
-  subjects: ClassSubject[];
+};
+
+export type ClassSectionFormValues = {
+  sectionId: string;
+  teacherId: string;
+  room?: string;
+  capacity?: string | number;
 };
 
 export type ClassFormValues = {
-  grade: string;
-  section: string;
-  room: string;
-  capacity: string | number;
-  academicYear: string;
-  status: SchoolClass["status"];
-  teacherId: string;
-  assistantTeacherId?: string;
-  subjects?: {
-    subject?: string;
-    teacherId?: string;
-    periodsPerWeek?: string | number;
-  }[];
+  name: string;
+  academicYearId: string;
+  status: CreateClassDtoStatus;
+  sections: ClassSectionFormValues[];
 };
 
 export type ClassFormProps = {
-  schoolClass?: SchoolClass;
+  schoolClass?: ClassDto;
+  onSaved?: () => void;
 };
 
 export type ClassFormError = {
-  name: [keyof ClassFormValues] | ["subjects", number, "subject" | "teacherId" | "periodsPerWeek"];
+  name: [keyof ClassFormValues];
   errors: string[];
 };
 
@@ -50,9 +44,3 @@ export type ClassStore = {
 };
 
 export type ClassRouteParams = { id: string };
-
-export type ClassDetailsDialogProps = {
-  schoolClass: SchoolClass | null;
-  onClose: () => void;
-  onEdit: (schoolClass: SchoolClass) => void;
-};

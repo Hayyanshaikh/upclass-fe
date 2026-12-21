@@ -9,5 +9,6 @@ import type { LoginResponseUserDto } from './loginResponseUserDto';
 
 export interface LoginResponseDto {
   accessToken: string;
+  refreshToken: string;
   user: LoginResponseUserDto;
 }

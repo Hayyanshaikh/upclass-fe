@@ -18,7 +18,6 @@ import {
   TeachersControllerFindAllEmploymentType,
   TeachersControllerFindAllStatus,
 } from "@/app/api/schemas";
-import { teacherSubjects } from "@/constants/teachers";
 import { exportCsv } from "@/utils/export-csv";
 import type { TeacherAccount, TeacherStatus } from "@/types/teacher-management";
 import {
@@ -60,7 +59,6 @@ export default function TeachersPage() {
     setFilters,
     setSearch,
   } = useTable<{
-    subject?: string;
     employmentType?: TeachersControllerFindAllEmploymentType;
     status?: TeachersControllerFindAllStatus;
   }>();
@@ -76,7 +74,6 @@ export default function TeachersPage() {
     searchKey: search,
     employmentType: filters.employmentType,
     status: filters.status,
-    // subject: filters.subject, // Enable when the Subject API and Teacher query support it.
   });
 
   const total = teachers?.total ?? 0;
@@ -84,14 +81,7 @@ export default function TeachersPage() {
 
   function downloadCsv() {
     exportCsv("teachers-page.csv", [
-      [
-        "Teacher",
-        "Employee ID",
-        "Email",
-        "Phone",
-        "Employment Type",
-        "Status",
-      ],
+      ["Teacher", "Employee ID", "Email", "Phone", "Employment Type", "Status"],
       ...teacherData.map((teacher) => [
         teacher.name,
         teacher.employeeId,
@@ -193,12 +183,6 @@ export default function TeachersPage() {
 
   const filterFields: FilterField[] = [
     {
-      name: "subject",
-      label: "Subject",
-      placeholder: "All subjects",
-      options: teacherSubjects.map((value) => ({ label: value, value })),
-    },
-    {
       name: "employmentType",
       label: "Employment Type",
       placeholder: "Any employment",
@@ -245,20 +229,17 @@ export default function TeachersPage() {
     },
   ];
 
-  const beforeTable =
-    error ? (
-      <div
-        role="alert"
-        className="flex items-center gap-3 rounded-md border border-danger bg-danger/10 px-4 py-3 text-sm text-danger"
-      >
-        <span>
-          Unable to load teachers.
-        </span>
-        <Button variant="link" onClick={() => void refetch()}>
-          Retry
-        </Button>
-      </div>
-    ) : undefined;
+  const beforeTable = error ? (
+    <div
+      role="alert"
+      className="flex items-center gap-3 rounded-md border border-danger bg-danger/10 px-4 py-3 text-sm text-danger"
+    >
+      <span>Unable to load teachers.</span>
+      <Button variant="link" onClick={() => void refetch()}>
+        Retry
+      </Button>
+    </div>
+  ) : undefined;
 
   return (
     <div className="flex h-full min-h-0 flex-col">

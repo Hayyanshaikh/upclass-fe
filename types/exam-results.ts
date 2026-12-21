@@ -1,18 +1,16 @@
-import type { Exam } from "@/types/exam";
+import type {
+  ExamDto,
+  ExamResultRowDto,
+  ExamResultsSummaryDto,
+} from "@/app/api/schemas";
 
-export type ExamResult = {
-  id: string;
-  rank: number;
-  name: string;
-  roll: string;
-  total: number;
-  maximum: number;
-  grade: "A+" | "A" | "B" | "C" | "D" | "E" | "F";
-  result: "Pass" | "Fail";
-};
+export type ExamResult = ExamResultRowDto;
+
 export type PublishResultsDialogProps = {
-  exam: Exam;
+  exam: ExamDto;
+  summary?: ExamResultsSummaryDto;
   open: boolean;
   onClose: () => void;
   afterClose: () => void;
+  onPublished?: (message: string) => Promise<unknown> | void;
 };

@@ -140,6 +140,7 @@ export default function Table<
   showSearch = true,
   filterFields = [],
   filterValues,
+  defaultFiltersOpen = false,
   onFilterValuesChange,
   actions = [],
   header: cardHeader,
@@ -190,7 +191,7 @@ export default function Table<
     onFilterValuesChange?.(filterChanges as Partial<TFilters>);
     for (const [name, value] of Object.entries(filterChanges)) {
       const field = filterFields.find((item) => item.name === name);
-      if (field?.type === "date") {
+      if (field?.type === "date" || field?.type === "month") {
         field.onChange?.(value as Dayjs | null);
       } else {
         field?.onChange?.(value as string | undefined);
@@ -207,6 +208,7 @@ export default function Table<
           searchValue={searchValue}
           filterFields={filterFields}
           filterValues={filterValues}
+          defaultFiltersOpen={defaultFiltersOpen}
           onValuesChange={handleToolbarValuesChange}
           actions={visibleActions}
         />

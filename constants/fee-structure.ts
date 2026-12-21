@@ -1,39 +1,55 @@
-import type { FeeStructure } from "@/types/fee-structure";
-import type { FilterField } from "@/types/table-toolbar";
+import type { SelectOption } from "@/types/select";
+import type { FeeHeadInputDto } from "@/app/api/schemas";
 
-export const feeStructures: FeeStructure[] = [
-  { id: "FS-05", grade: 5, academicYear: "2026-27", tuition: 8000, examFee: 1000, labFee: 500, sportsFee: 500, status: "Active" },
-  { id: "FS-06", grade: 6, academicYear: "2026-27", tuition: 8500, examFee: 1000, labFee: 500, sportsFee: 500, status: "Active" },
-  { id: "FS-07", grade: 7, academicYear: "2026-27", tuition: 9000, examFee: 1000, labFee: 500, sportsFee: 500, status: "Active" },
-  { id: "FS-08", grade: 8, academicYear: "2026-27", tuition: 10500, examFee: 1000, labFee: 500, sportsFee: 500, status: "Active" },
-  { id: "FS-09", grade: 9, academicYear: "2026-27", tuition: 11500, examFee: 1000, labFee: 500, sportsFee: 500, status: "Active" },
-  { id: "FS-10", grade: 10, academicYear: "2026-27", tuition: 12500, examFee: 1000, labFee: 500, sportsFee: 500, status: "Active" },
-  { id: "FS-01", grade: 1, academicYear: "2026-27", tuition: 6500, examFee: 1000, labFee: 500, sportsFee: 500, status: "Active" },
-  { id: "FS-02", grade: 2, academicYear: "2026-27", tuition: 7000, examFee: 1000, labFee: 500, sportsFee: 500, status: "Active" },
-  { id: "FS-03", grade: 3, academicYear: "2026-27", tuition: 7500, examFee: 1000, labFee: 500, sportsFee: 500, status: "Active" },
-  { id: "FS-04", grade: 4, academicYear: "2026-27", tuition: 7800, examFee: 1000, labFee: 500, sportsFee: 500, status: "Active" },
+export const defaultFeeHeads: FeeHeadInputDto[] = [
+  { name: "Tuition fee", amount: 0, billingType: "Monthly" },
+  { name: "Exam fee", amount: 0, billingType: "Monthly" },
+  { name: "Lab fee", amount: 0, billingType: "Monthly" },
+  { name: "Sports fee", amount: 0, billingType: "Monthly" },
 ];
 
-export const defaultFeeHeads = [
-  { name: "Tuition fee", amount: undefined },
-  { name: "Exam fee", amount: undefined },
-  { name: "Lab fee", amount: undefined },
-  { name: "Sports fee", amount: undefined },
+export const feeHeadBillingTypeOptions: SelectOption[] = [
+  { label: "Monthly", value: "Monthly" },
+  { label: "Yearly", value: "Yearly" },
+  { label: "One-time", value: "One-time" },
 ];
 
-export function feeStructureTotal(structure: FeeStructure): number {
-  return structure.feeHeads?.length
-    ? structure.feeHeads.reduce((sum, head) => sum + Number(head.amount || 0), 0)
-    : structure.tuition + structure.examFee + structure.labFee + structure.sportsFee;
+export const FEE_MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+export const feeHeadMonthOptions: SelectOption[] = FEE_MONTH_NAMES.map(
+  (label, index) => ({ label, value: String(index + 1) }),
+);
+
+export function feeMonthName(month: number | null | undefined) {
+  return month ? (FEE_MONTH_NAMES[month - 1] ?? null) : null;
 }
 
-export const feeStructureFilters: FilterField[] = [
-  { name: "academicYear", label: "Academic year", value: "2026-27", allowClear: false, options: [
-    { label: "[2026–27]", value: "2026-27" },
-    { label: "[2025–26]", value: "2025-26" },
-  ] },
-  { name: "status", label: "Status", placeholder: "Any", options: [
-    { label: "Active", value: "Active" },
-    { label: "Inactive", value: "Inactive" },
-  ] },
+export function feeHeadTypeLabel(heads: { billingType: string }[]) {
+  const types = Array.from(new Set(heads.map((head) => head.billingType)));
+  return types.length ? types.join(" + ") : "No fee heads";
+}
+
+export const feeStructureStatusOptions: SelectOption[] = [
+  { label: "Active", value: "Active" },
+  { label: "Inactive", value: "Inactive" },
+];
+
+export const feeGraceOptions: SelectOption[] = [
+  { label: "None", value: "0" },
+  { label: "3 days", value: "3" },
+  { label: "5 days", value: "5" },
+  { label: "7 days", value: "7" },
 ];

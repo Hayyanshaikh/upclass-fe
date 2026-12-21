@@ -1,28 +1,32 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Form } from "antd";
 import type { TableColumnsType } from "antd";
-import { notFound, useRouter, useSearchParams } from "next/navigation";
+import { isAxiosError } from "axios";
+import { useRouter, useSearchParams } from "next/navigation";
 import PageHeader from "@/components/shared/PageHeader";
+import ErrorDialog from "@/components/shared/ErrorDialog";
+import SuccessDialog from "@/components/shared/SuccessDialog";
 import Table from "@/components/ui/Table";
 import Input from "@/components/ui/Input";
-import Select from "@/components/ui/Select";
 import Checkbox from "@/components/ui/Checkbox";
 import Button from "@/components/ui/Button";
 import StatusBadge from "@/components/ui/StatusBadge";
-import { classes } from "@/constants/classes";
-import { exams } from "@/constants/exams";
+import { marksEntryGrades } from "@/constants/marks-entry";
+import { useClassDropdown } from "@/hooks/useClassDropdown";
+import { useDebounce } from "@/hooks/useDebounce";
 import {
-  marksEntryDefaultExamId,
-  marksEntryGrades,
-  marksEntryStudents,
-  marksEntryTotalStudents,
-} from "@/constants/marks-entry";
+  useExamsControllerFindMarks,
+  useExamsControllerFindOne,
+  useExamsControllerLookup,
+  useExamsControllerSaveMarks,
+} from "@/app/api/endpoints";
 import type {
   MarksEntryCellProps,
-  MarksEntryProps,
   MarksEntryStudent,
 } from "@/types/marks-entry";
+import type { FilterField } from "@/types/table-toolbar";
 
 function StudentMarks({ student }: MarksEntryCellProps) {
   const absent =
@@ -60,44 +64,204 @@ function StudentGrade({ student, totalMarks }: MarksEntryCellProps) {
   return <StatusBadge variant={grade.variant}>{grade.label}</StatusBadge>;
 }
 
-function MarksEntryForm({ exam }: MarksEntryProps) {
+function MarksEntryForm({ examId }: { examId: string }) {
   const router = useRouter();
   const [form] = Form.useForm();
-  const firstSubject = exam.details.dateSheet[0];
-  const totalMarks = Number(
-    Form.useWatch("totalMarks", form) ?? firstSubject.totalMarks,
+  const [savingAction, setSavingAction] = useState<"draft" | "submit" | null>(
+    null,
   );
-  const classOptions = classes
-    .filter((schoolClass) =>
-      exam.details.selectedClasses.includes(schoolClass.grade),
-    )
-    .map((schoolClass) => ({
-      label: `Class ${schoolClass.id}`,
-      value: schoolClass.id,
-    }));
-  const students = marksEntryStudents.map((student) => ({
-    ...student,
-    marks:
-      student.marks === undefined
-        ? undefined
-        : Math.round((student.marks / 100) * firstSubject.totalMarks),
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 400);
+  const [classSectionId, setClassSectionId] = useState<string>();
+  const [examSubjectId, setExamSubjectId] = useState<string>();
+
+  const { data: lookupResponse, isLoading: lookupLoading } =
+    useExamsControllerLookup();
+  const examOptions = (lookupResponse?.data ?? []).map((item) => ({
+    label: item.name,
+    value: item.id,
   }));
-  const initialValues = {
-    exam: exam.id,
-    class: classOptions[0]?.value,
-    subject: firstSubject.subject,
-    totalMarks: firstSubject.totalMarks,
-    students: Object.fromEntries(
-      students.map((student) => [
-        student.id,
-        {
-          marks: student.marks,
-          absent: student.absent,
-          remarks: student.remarks,
+
+  const {
+    data: examResponse,
+    isFetching: examFetching,
+    isError: examIsError,
+    refetch: refetchExam,
+  } = useExamsControllerFindOne(examId, {
+    query: { enabled: Boolean(examId), refetchOnMount: "always" },
+  });
+  const exam = examResponse?.data;
+
+  const { options: classSectionOptions } = useClassDropdown(true);
+  const examClassSectionIds = exam
+    ? new Set(exam.classSections.map((item) => item.id))
+    : null;
+  const classOptions = examClassSectionIds
+    ? classSectionOptions.filter((option) =>
+        examClassSectionIds.has(option.value),
+      )
+    : classSectionOptions;
+
+  const activeClassSectionId =
+    classSectionId ?? exam?.classSections[0]?.id;
+  const activeExamSubjectId = examSubjectId ?? exam?.dateSheet[0]?.id;
+  const selectedSubject = exam?.dateSheet.find(
+    (entry) => entry.id === activeExamSubjectId,
+  );
+
+  const {
+    data: marksResponse,
+    isFetching: marksFetching,
+    isError: marksIsError,
+    refetch: refetchMarks,
+  } = useExamsControllerFindMarks(
+    examId,
+    {
+      examSubjectId: activeExamSubjectId ?? "",
+      classSectionId: activeClassSectionId ?? "",
+      searchKey: debouncedSearch.trim() || undefined,
+    },
+    {
+      query: {
+        enabled: Boolean(examId && activeExamSubjectId && activeClassSectionId),
+        refetchOnMount: "always",
+      },
+    },
+  );
+  const marksData = marksResponse?.data;
+  const students: MarksEntryStudent[] = (marksData?.students ?? []).map(
+    (row) => ({
+      id: row.studentId,
+      roll: row.roll,
+      name: row.name,
+      marks: row.marks ?? undefined,
+      absent: row.absent,
+      remarks: row.remarks ?? "",
+    }),
+  );
+  const totalMarks = Number(
+    marksData?.subject.totalMarks ?? selectedSubject?.totalMarks ?? 0,
+  );
+
+  useEffect(() => {
+    if (!marksData) return;
+    form.setFieldsValue({
+      students: Object.fromEntries(
+        marksData.students.map((student) => [
+          student.studentId,
+          {
+            marks: student.marks ?? undefined,
+            absent: student.absent,
+            remarks: student.remarks ?? "",
+          },
+        ]),
+      ),
+    });
+  }, [marksData, form]);
+
+  const { mutateAsync: saveMarks } = useExamsControllerSaveMarks();
+
+  async function handleSave(submitted: boolean) {
+    if (
+      !examId ||
+      !activeExamSubjectId ||
+      !activeClassSectionId ||
+      !marksData
+    )
+      return;
+    if (savingAction) return;
+
+    setSavingAction(submitted ? "submit" : "draft");
+    setErrorMessage(null);
+    try {
+      const formValues = form.getFieldsValue() as {
+        students?: Record<
+          string,
+          { marks?: string | number; absent?: boolean; remarks?: string }
+        >;
+      };
+      const records = marksData.students.map((student) => {
+        const studentValues = formValues.students?.[student.studentId] ?? {};
+        const absent = Boolean(studentValues.absent);
+        const rawMarks = studentValues.marks;
+        const hasMarks =
+          rawMarks !== undefined &&
+          rawMarks !== null &&
+          String(rawMarks).trim() !== "";
+        return {
+          studentId: student.studentId,
+          absent,
+          marks: absent || !hasMarks ? null : Number(rawMarks),
+          remarks: studentValues.remarks?.trim() || null,
+        };
+      });
+
+      const response = await saveMarks({
+        id: examId,
+        data: {
+          examSubjectId: activeExamSubjectId,
+          classSectionId: activeClassSectionId,
+          submitted,
+          records,
         },
-      ]),
-    ),
-  };
+      });
+      await refetchMarks();
+      setSuccessMessage(response.message);
+    } catch (caught) {
+      const body = isAxiosError(caught)
+        ? (caught.response?.data as
+            | { message?: string; data?: { errors?: string[] } }
+            | undefined)
+        : undefined;
+      setErrorMessage(
+        body?.data?.errors?.[0] ??
+          body?.message ??
+          (caught instanceof Error ? caught.message : "Unable to save marks."),
+      );
+    } finally {
+      setSavingAction(null);
+    }
+  }
+
+  const filters: FilterField[] = [
+    {
+      name: "exam",
+      label: "Exam",
+      placeholder: "Select exam",
+      options: examOptions,
+      value: examId || undefined,
+      allowClear: false,
+      onChange: (id) => {
+        if (id && id !== examId) {
+          router.push(`/exams/marks?exam=${encodeURIComponent(id)}`);
+        }
+      },
+    },
+    {
+      name: "classSectionId",
+      label: "Class",
+      placeholder: "Select class",
+      options: classOptions,
+      value: activeClassSectionId,
+      allowClear: false,
+      onChange: setClassSectionId,
+    },
+    {
+      name: "examSubjectId",
+      label: "Subject",
+      placeholder: "Select subject",
+      options: (exam?.dateSheet ?? []).map((entry) => ({
+        label: entry.subject,
+        value: entry.id,
+      })),
+      value: activeExamSubjectId,
+      allowClear: false,
+      onChange: setExamSubjectId,
+    },
+  ];
+
   const columns: TableColumnsType<MarksEntryStudent> = [
     {
       title: "Roll",
@@ -164,10 +328,26 @@ function MarksEntryForm({ exam }: MarksEntryProps) {
     },
   ];
 
+  const canSave =
+    Boolean(marksData) && !marksFetching && savingAction === null;
+
   const saveActions = (
     <>
-      <Button variant="secondary">Save draft</Button>
-      <Button>Submit marks</Button>
+      <Button
+        variant="secondary"
+        loading={savingAction === "draft"}
+        disabled={!canSave}
+        onClick={() => void handleSave(false)}
+      >
+        Save draft
+      </Button>
+      <Button
+        loading={savingAction === "submit"}
+        disabled={!canSave}
+        onClick={() => void handleSave(true)}
+      >
+        Submit marks
+      </Button>
     </>
   );
 
@@ -183,73 +363,63 @@ function MarksEntryForm({ exam }: MarksEntryProps) {
           actions={<div className="flex flex-wrap gap-3">{saveActions}</div>}
         />
       </div>
-      <Form form={form} component={false} initialValues={initialValues}>
+
+      {(examIsError || marksIsError) && (
+        <div
+          role="alert"
+          className="mb-4 flex items-center gap-3 rounded-md border border-danger bg-danger/10 px-4 py-3 text-sm text-danger"
+        >
+          <span>Unable to load marks.</span>
+          <button
+            type="button"
+            className="font-bold underline"
+            onClick={() => {
+              void refetchExam();
+              void refetchMarks();
+            }}
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      <Form
+        form={form}
+        component={false}
+        onValuesChange={() => setErrorMessage(null)}
+      >
         <Table
           columns={columns}
           data={students}
-          total={marksEntryTotalStudents}
-          current={1}
           pageSize={8}
-          interactive={false}
-          showSearch={false}
-          beforeTable={
-            <div className="grid shrink-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <Select
-                name="exam"
-                label="Exam"
-                options={exams.map((exam) => ({
-                  label: exam.name,
-                  value: exam.id,
-                }))}
-                onChange={(id) => {
-                  if (id) router.push(`/exams/marks?exam=${id}`);
-                }}
-              />
-              <Select name="class" label="Class" options={classOptions} />
-              <Select
-                name="subject"
-                label="Subject"
-                options={exam.details.dateSheet.map((entry) => ({
-                  label: entry.subject,
-                  value: entry.subject,
-                }))}
-                onChange={(subject) => {
-                  const entry = exam.details.dateSheet.find(
-                    (entry) => entry.subject === subject,
-                  );
-                  if (entry)
-                    form.setFieldsValue({ totalMarks: entry.totalMarks });
-                }}
-              />
-              <Input
-                name="totalMarks"
-                label="Total marks"
-                type="number"
-                readOnly
-              />
-            </div>
-          }
+          search={{
+            placeholder: "Search by student name or roll number",
+            onChange: setSearch,
+          }}
+          searchValue={search}
+          filterFields={filters}
+          defaultFiltersOpen
+          loading={examFetching || marksFetching || lookupLoading}
+          pagination={Boolean(marksData)}
         />
       </Form>
-      {/* <div className="mt-5 flex shrink-0 flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-gray">
-          Marks can be edited until results are published.
-        </p>
-        <div className="flex flex-wrap gap-3">
-          <Button variant="secondary" onClick={() => router.push("/exams")}>
-            Cancel
-          </Button>
-          {saveActions}
-        </div>
-      </div> */}
+
+      <SuccessDialog
+        open={successMessage !== null}
+        message={successMessage ?? ""}
+        onClose={() => setSuccessMessage(null)}
+      />
+      <ErrorDialog
+        open={errorMessage !== null}
+        message={errorMessage ?? ""}
+        onClose={() => setErrorMessage(null)}
+      />
     </div>
   );
 }
 
 export default function MarksEntry() {
   const searchParams = useSearchParams();
-  const id = searchParams.get("exam") ?? marksEntryDefaultExamId;
-  const exam = exams.find((exam) => exam.id === id);
-  if (!exam) notFound();
-  return <MarksEntryForm key={exam.id} exam={exam} />;
+  const examId = searchParams.get("exam") ?? "";
+  return <MarksEntryForm key={examId || "none"} examId={examId} />;
 }

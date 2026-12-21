@@ -1,162 +1,195 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Form, message } from "antd";
-import { useRouter } from "next/navigation";
+import { useCallback, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import PageHeader from "@/components/shared/PageHeader";
 import AcademicYearTab from "@/components/settings/AcademicYearTab";
+import AcademicTermsTab from "@/components/settings/AcademicTermsTab";
 import FeeHeadsTab from "@/components/settings/FeeHeadsTab";
 import LeavePolicyTab from "@/components/settings/LeavePolicyTab";
 import NotificationsTab from "@/components/settings/NotificationsTab";
+import PeriodConfigTab from "@/components/settings/PeriodConfigTab";
 import RolesUsersTab from "@/components/settings/RolesUsersTab";
 import SchoolProfileTab from "@/components/settings/SchoolProfileTab";
-import Button from "@/components/ui/Button";
-import Dialog from "@/components/ui/Dialog";
-import Input from "@/components/ui/Input";
-import Select from "@/components/ui/Select";
 import Tabs from "@/components/ui/Tabs";
-import { useIsSuperAdmin } from "@/hooks/useIsSuperAdmin";
-import { academicYears, feeHeads, leaveTypes, settingsUsers } from "@/constants/settings";
-import type { AcademicYear, FeeHead, SettingsUser } from "@/types/settings";
+import ErrorDialog from "@/components/shared/ErrorDialog";
+import SuccessDialog from "@/components/shared/SuccessDialog";
+import type { User } from "@/stores/storage";
+import { useStorageStore } from "@/stores/storage";
+import type { RegisterSettingsTab, SettingsTabActions } from "@/types/settings";
 
-type DialogKind = "year" | "fee" | "user" | null;
-type SavedSettings = {
-  values: Record<string, unknown>;
-  years: AcademicYear[];
-  fees: FeeHead[];
-  users: SettingsUser[];
-};
+function isValidationError(error: unknown) {
+  return typeof error === "object" && error !== null && "errorFields" in error;
+}
 
-const storageKey = "upclass-settings-demo";
-const initialValues = {
-  schoolName: "[School Name]",
-  shortCode: "SCH",
-  phone: "",
-  email: "",
-  website: "",
-  timeZone: "Asia/Karachi",
-  address: "",
-  academicYear: "2026",
-  terms: "2",
-  leaveTypes,
-  approvalRequired: "Yes",
-  carryForward: "No",
-  emailNotifications: true,
-  smsNotifications: false,
-  leaveRequestAlert: true,
-  overdueReminders: true,
-  examResultsPublished: true,
-  senderEmail: "notifications@school.edu",
-  smsSenderId: "SCHOOL",
-};
+const TAB_KEYS = [
+  "profile",
+  "academic",
+  "terms",
+  "periods",
+  "leave",
+  "fees",
+  "users",
+  "notifications",
+] as const;
+
+type TabKey = (typeof TAB_KEYS)[number];
+
+function resolveTab(value: string | null): TabKey {
+  return TAB_KEYS.includes(value as TabKey) ? (value as TabKey) : "profile";
+}
 
 export default function Settings() {
+  const { values } = useStorageStore();
+  const user = values.user as User | undefined;
+  const schoolId = user?.school?.id ?? "";
+
   const router = useRouter();
-  const { isSuperAdmin } = useIsSuperAdmin();
-  const [form] = Form.useForm();
-  const [dialogForm] = Form.useForm();
-  const [activeTab, setActiveTab] = useState("profile");
-  const [years, setYears] = useState(academicYears);
-  const [fees, setFees] = useState(feeHeads);
-  const [users, setUsers] = useState(settingsUsers);
-  const [dialog, setDialog] = useState<DialogKind>(null);
-  const [editingUser, setEditingUser] = useState<string | null>(null);
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const activeTab = resolveTab(searchParams.get("tab"));
 
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      if (!saved) return;
-      const parsed = JSON.parse(saved) as SavedSettings;
-      form.setFieldsValue(parsed.values);
-      setYears(parsed.years ?? academicYears);
-      setFees(parsed.fees ?? feeHeads);
-      setUsers(parsed.users ?? settingsUsers);
-    } catch {
-      message.error("Saved browser settings could not be loaded.");
-    }
-  }, [form]);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const handlersRef = useRef<Record<string, SettingsTabActions>>({});
 
-  function saveSettings() {
-    form.validateFields().then(() => {
-      try {
-        localStorage.setItem(storageKey, JSON.stringify({ values: form.getFieldsValue(true), years, fees, users } satisfies SavedSettings));
-        message.success("Settings saved in this browser.");
-      } catch {
-        message.error("Settings could not be saved in this browser.");
+  const registerTab = useCallback<RegisterSettingsTab>((key, actions) => {
+    handlersRef.current[key] = actions;
+
+    return () => {
+      if (handlersRef.current[key] === actions) {
+        delete handlersRef.current[key];
       }
-    }).catch(() => message.error("Please complete the required fields."));
-  }
+    };
+  }, []);
 
-  function cancelChanges() {
-    form.resetFields();
-    setYears(academicYears);
-    setFees(feeHeads);
-    setUsers(settingsUsers);
+  async function saveSettings() {
+    setSubmitError(null);
+    setSubmitSuccess(null);
+
+    const handler = handlersRef.current[activeTab];
+
+    if (!handler) return;
+
+    setIsSaving(true);
+
     try {
-      const saved = localStorage.getItem(storageKey);
-      if (!saved) return;
-      const parsed = JSON.parse(saved) as SavedSettings;
-      form.setFieldsValue(parsed.values);
-      setYears(parsed.years ?? academicYears);
-      setFees(parsed.fees ?? feeHeads);
-      setUsers(parsed.users ?? settingsUsers);
-    } catch {
-      message.error("Saved browser settings could not be restored.");
+      await handler.validate();
+      await handler.save();
+
+      setSubmitSuccess("School settings updated successfully.");
+    } catch (error) {
+      if (isValidationError(error)) return;
+
+      setSubmitError(
+        error instanceof Error ? error.message : "Unable to update settings.",
+      );
+    } finally {
+      setIsSaving(false);
     }
   }
 
-  function openDialog(kind: Exclude<DialogKind, null>, user?: SettingsUser) {
-    dialogForm.resetFields();
-    setEditingUser(user?.id ?? null);
-    if (user) dialogForm.setFieldsValue(user);
-    setDialog(kind);
-  }
-
-  function submitDialog() {
-    dialogForm.validateFields().then((values) => {
-      const id = editingUser ?? crypto.randomUUID();
-      if (dialog === "year") {
-        const year = String(values.year).trim();
-        setYears((current) => [...current, { id, year, duration: String(values.duration).trim(), status: "Closed" }]);
-      }
-      if (dialog === "fee") {
-        setFees((current) => [...current, { id, name: String(values.name).trim(), required: values.required === "Yes", amount: Number(values.amount) }]);
-      }
-      if (dialog === "user") {
-        const record: SettingsUser = { id, name: String(values.name).trim(), role: String(values.role), email: String(values.email).trim(), status: "Active" };
-        setUsers((current) => editingUser ? current.map((user) => user.id === editingUser ? record : user) : [...current, record]);
-      }
-      setDialog(null);
-      message.info("Change added locally. Use Save settings to keep it in this browser.");
-    }).catch(() => undefined);
+  function changeTab(key: string) {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("tab", key);
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   }
 
   const tabs = [
-    { key: "profile", label: "School profile", children: <SchoolProfileTab /> },
-    { key: "academic", label: "Academic year", children: <AcademicYearTab years={years} onAdd={() => openDialog("year")} /> },
-    { key: "leave", label: "Leave policy", children: <LeavePolicyTab /> },
-    { key: "fees", label: "Fee heads", children: <FeeHeadsTab fees={fees} onAdd={() => openDialog("fee")} /> },
-    { key: "users", label: "Roles & users", children: <RolesUsersTab users={users} onAdd={() => router.push("/users/add")} canAdd={isSuperAdmin} onEdit={(user) => openDialog("user", user)} onRemove={(id) => setUsers((current) => current.filter((user) => user.id !== id))} /> },
-    { key: "notifications", label: "Notifications", children: <NotificationsTab /> },
+    {
+      key: "profile",
+      label: "School profile",
+      children: (
+        <SchoolProfileTab
+          registerTab={registerTab}
+          schoolId={schoolId}
+          onSave={saveSettings}
+          isSaving={isSaving}
+        />
+      ),
+    },
+    {
+      key: "academic",
+      label: "Academic year",
+      children: (
+        <AcademicYearTab registerTab={registerTab} schoolId={schoolId} />
+      ),
+    },
+    {
+      key: "terms",
+      label: "Academic terms",
+      children: (
+        <AcademicTermsTab registerTab={registerTab} schoolId={schoolId} />
+      ),
+    },
+    {
+      key: "periods",
+      label: "Period configuration",
+      children: <PeriodConfigTab schoolId={schoolId} />,
+    },
+    {
+      key: "leave",
+      label: "Leave policy",
+      children: (
+        <LeavePolicyTab
+          registerTab={registerTab}
+          schoolId={schoolId}
+          onSave={saveSettings}
+          isSaving={isSaving}
+        />
+      ),
+    },
+    // {
+    //   key: "fees",
+    //   label: "Fee heads",
+    //   children: (
+    //     <FeeHeadsTab registerTab={registerTab} schoolId={schoolId} />
+    //   ),
+    // },
+    // {
+    //   key: "users",
+    //   label: "Roles & users",
+    //   children: (
+    //     <RolesUsersTab registerTab={registerTab} schoolId={schoolId} />
+    //   ),
+    // },
+    {
+      key: "notifications",
+      label: "Notifications",
+      children: (
+        <NotificationsTab
+          registerTab={registerTab}
+          schoolId={schoolId}
+          onSave={saveSettings}
+          isSaving={isSaving}
+        />
+      ),
+    },
   ];
 
-  return <div className="mx-auto flex h-full min-h-0 max-w-6xl flex-col overflow-hidden pb-4">
-    <PageHeader
-      title="Settings"
-      actions={<div className="flex flex-wrap gap-3">
-        <Button variant="secondary" onClick={cancelChanges}>Cancel</Button>
-        <Button onClick={() => form.submit()}>Save settings</Button>
-      </div>}
-    />
-    <Form form={form} layout="vertical" initialValues={initialValues} onFinish={saveSettings} className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <Tabs items={tabs} activeKey={activeTab} onChange={setActiveTab} scrollable />
-    </Form>
-    <Dialog open={dialog !== null} title={dialog === "year" ? "Add academic year" : dialog === "fee" ? "Add fee head" : editingUser ? "Edit user" : "Add user"} okText={dialog === "user" && !editingUser ? "Add user" : "Add"} onClose={() => setDialog(null)} onConfirm={submitDialog}>
-      <Form form={dialogForm} layout="vertical" className="space-y-4">
-        {dialog === "year" && <><Input name="year" label="Academic year" isRequird placeholder="2027-28" /><Input name="duration" label="Duration" isRequird placeholder="Aug 2027 - Jun 2028" /></>}
-        {dialog === "fee" && <><Input name="name" label="Fee head" isRequird /><Input name="amount" label="Default amount (Rs.)" type="number" isRequird /><Select name="required" label="Required" isRequird options={[{ label: "Yes", value: "Yes" }, { label: "No", value: "No" }]} /></>}
-        {dialog === "user" && <><Input name="name" label="Name" isRequird /><Input name="email" label="Email" type="email" isRequird /><Select name="role" label="Role" isRequird options={["Super admin", "Teacher", "Staff", "Viewer"].map((role) => ({ label: role, value: role }))} /></>}
-      </Form>
-    </Dialog>
-  </div>;
+  return (
+    <div>
+      <PageHeader title="Settings" />
+      <ErrorDialog
+        open={submitError !== null}
+        message={submitError ?? ""}
+        onClose={() => setSubmitError(null)}
+      />
+
+      <SuccessDialog
+        open={submitSuccess !== null}
+        message={submitSuccess ?? ""}
+        onClose={() => setSubmitSuccess(null)}
+      />
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <Tabs
+          items={tabs}
+          activeKey={activeTab}
+          onChange={changeTab}
+          scrollable
+        />
+      </div>
+    </div>
+  );
 }

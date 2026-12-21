@@ -1,30 +1,43 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Drawer, Tooltip } from "antd";
-import Cookies from "js-cookie";
 import { LuLogOut, LuMenu, LuX } from "react-icons/lu";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import Logo from "@/components/shared/Logo";
+import NotificationBell from "@/components/notifications/NotificationBell";
 import { menuItems } from "@/constants/menu";
 import type { MenuItemProps } from "@/types/sidebar";
 import { useStorageStore } from "@/stores/storage";
 import type { LoginResponseUserDto } from "@/app/api/schemas";
 import { useUserControllerFindOne } from "@/app/api/endpoints";
+import { NavItem } from "@/types/menu";
+import InstallButton from "@/components/ui/InstallButton";
+import { usePendingLeaveRequestCount } from "@/hooks/usePendingLeaveRequestCount";
+import { revokeSession } from "@/lib/api/auth-session";
+import { useProfileImage } from "@/hooks/useProfileImage";
+import {
+  getSubscriptionModules,
+  isNavItemAllowed,
+} from "@/utils/subscription-access";
 
 function SidebarHeader({ onNavigate }: { onNavigate?: () => void }) {
   return (
-    <Link
-      href="/"
-      onClick={onNavigate}
-      aria-label="UPCLASS dashboard"
-      className="pb-3 border-b border-border-light mx-1 mb-3 text-white! hover:text-white! focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary"
-    >
-      <Logo size="sm" subtitle="Management System" className="text-sm" />
-    </Link>
+    <div className="mx-1 mb-3 flex items-center gap-2 border-b border-border-light pb-3">
+      <Link
+        href="/"
+        onClick={onNavigate}
+        aria-label="UPCLASS dashboard"
+        className="min-w-0 flex-1 text-white! hover:text-white! focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary"
+      >
+        <Logo size="sm" subtitle="Management System" className="text-sm" />
+      </Link>
+      <NotificationBell />
+    </div>
   );
 }
 
@@ -32,30 +45,24 @@ function MenuItem({ item, active, onNavigate }: MenuItemProps) {
   const Icon = item.icon;
 
   return (
-    <div>
-      {item.group && (
-        <p className="mt-4 mb-2 px-3 text-[11px] font-extrabold tracking-wide text-light uppercase">
-          {item.group}
-        </p>
+    <Link
+      href={item.href}
+      onClick={onNavigate}
+      aria-current={active ? "page" : undefined}
+      className={`flex min-h-11 items-center mb-0.5 gap-3 rounded-sm px-3.5 py-0 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary ${active ? "bg-white! text-primary! hover:bg-white! hover:text-primary!" : "text-light! hover:bg-white/10! hover:text-white!"}`}
+    >
+      <Icon size={18} className="shrink-0" aria-hidden="true" />
+      <span>{item.label}</span>
+
+      {item.badge !== undefined && (
+        <span
+          className="ml-auto flex size-4.5 shrink-0 items-center justify-center rounded-full bg-secondary text-[10px] font-bold text-dark"
+          aria-label={`${item.badge} pending requests`}
+        >
+          {item.badge}
+        </span>
       )}
-      <Link
-        href={item.href}
-        onClick={onNavigate}
-        aria-current={active ? "page" : undefined}
-        className={`flex min-h-11 items-center gap-3 rounded-sm px-3.5 py-0 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary ${active ? "bg-white! text-primary! hover:bg-white! hover:text-primary!" : "text-light! hover:bg-white/10! hover:text-white!"}`}
-      >
-        <Icon size={18} className="shrink-0" aria-hidden="true" />
-        <span>{item.label}</span>
-        {item.badge !== undefined && (
-          <span
-            className="ml-auto flex size-4.5 shrink-0 items-center justify-center rounded-full bg-secondary text-[10px] font-bold text-dark"
-            aria-label={`${item.badge} pending requests`}
-          >
-            {item.badge}
-          </span>
-        )}
-      </Link>
-    </div>
+    </Link>
   );
 }
 
@@ -71,18 +78,48 @@ function SidebarMenu({
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
+
   const activeHref = menuItems.reduce((current, item) => {
     const matches =
       pathname === item.href ||
       (item.href !== "/" && pathname.startsWith(`${item.href}/`));
+
     return matches && item.href.length > current.length ? item.href : current;
   }, "");
 
   const permissionKeys =
     user?.role?.permissions?.map((permission) => permission.key) ?? [];
 
-  const filteredMenuItems = menuItems.filter((item) =>
-    permissionKeys.includes(item.permission),
+  const pendingLeaveCount = usePendingLeaveRequestCount();
+  const isPlatformUser = !user?.school?.id;
+  const modules = getSubscriptionModules(user);
+
+  const filteredMenuItems = menuItems
+    .filter((item) =>
+      isNavItemAllowed(item, {
+        permissionKeys,
+        modules,
+        isPlatformUser,
+      }),
+    )
+    .map((item) =>
+      item.href === "/leave-requests" && pendingLeaveCount > 0
+        ? { ...item, badge: pendingLeaveCount }
+        : item,
+    );
+
+  const groupedMenuItems = filteredMenuItems.reduce(
+    (groups, item) => {
+      const groupName = item.group || "Other";
+
+      if (!groups[groupName]) {
+        groups[groupName] = [];
+      }
+
+      groups[groupName].push(item);
+      return groups;
+    },
+    {} as Record<string, NavItem[]>,
   );
 
   return (
@@ -97,6 +134,7 @@ function SidebarMenu({
           aria-label="Loading menu permissions"
         >
           <span className="sr-only">Loading menu...</span>
+
           {menuItems.slice(0, 10).map((item) => (
             <div
               key={item.href}
@@ -113,13 +151,21 @@ function SidebarMenu({
           Unable to load menu permissions.
         </p>
       ) : (
-        filteredMenuItems.map((item) => (
-          <MenuItem
-            key={item.href}
-            item={item}
-            active={item.href === activeHref}
-            onNavigate={onNavigate}
-          />
+        Object.entries(groupedMenuItems).map(([groupName, items]) => (
+          <div key={groupName}>
+            <p className="mt-4 mb-2 px-3 text-[11px] font-extrabold tracking-wide text-light uppercase">
+              {groupName}
+            </p>
+
+            {items.map((item) => (
+              <MenuItem
+                key={item.href}
+                item={item}
+                active={item.href === activeHref}
+                onNavigate={onNavigate}
+              />
+            ))}
+          </div>
         ))
       )}
     </nav>
@@ -129,27 +175,52 @@ function SidebarMenu({
 function SidebarProfile({
   user,
   onLogout,
+  onNavigate,
   showLogout = true,
 }: {
   user?: LoginResponseUserDto;
   onLogout: () => void;
+  onNavigate?: () => void;
   showLogout?: boolean;
 }) {
+  const profileImage = useProfileImage();
+  const firstLetter = user?.name?.trim().charAt(0).toUpperCase();
+
   return (
-    <div className="mt-2 flex shrink-0 items-center gap-2.5 border-t border-border-light px-2 pt-3">
-      <span
-        className="flex size-8 shrink-0 items-center justify-center rounded-full bg-light text-sm font-bold text-primary"
-        aria-hidden="true"
+    <div className="mt-2 flex shrink-0 items-center gap-1.5 border-t border-border-light px-2 pt-3">
+      <Link
+        href="/profile"
+        onClick={onNavigate}
+        aria-label="Open profile"
+        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-sm px-1 py-1 transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
       >
-        {user?.name?.charAt(0)}
-      </span>
-      <div className="min-w-0 text-xs leading-4">
-        <p className="truncate font-bold">{user?.name}</p>
-        <p className="text-[10px] text-light">{user?.role?.name}</p>
-      </div>
+        <span
+          className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-light text-sm font-bold text-primary"
+          aria-hidden="true"
+        >
+          {profileImage ? (
+            <Image
+              src={profileImage}
+              alt=""
+              width={32}
+              height={32}
+              unoptimized
+              className="size-full object-cover"
+            />
+          ) : (
+            firstLetter
+          )}
+        </span>
+        <span className="min-w-0 text-xs leading-4">
+          <span className="block truncate font-bold">{user?.name}</span>
+          <span className="block text-[10px] text-light">
+            {user?.role?.name}
+          </span>
+        </span>
+      </Link>
       {showLogout && (
         <Tooltip title="Log out" placement="top">
-          <span className="ml-auto inline-flex shrink-0">
+          <span className="inline-flex shrink-0">
             <Button
               variant="text"
               className="size-8! shrink-0 rounded-sm! p-0! text-light! transition hover:bg-white/10! hover:text-white! focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
@@ -191,7 +262,13 @@ function SidebarContent({
         isError={isError}
         onNavigate={onNavigate}
       />
-      <SidebarProfile user={user} onLogout={onLogout} showLogout={showLogout} />
+      <InstallButton />
+      <SidebarProfile
+        user={user}
+        onLogout={onLogout}
+        onNavigate={onNavigate}
+        showLogout={showLogout}
+      />
     </div>
   );
 }
@@ -217,17 +294,29 @@ export default function Sidebar() {
       refetchOnMount: "always",
     },
   });
-  const user = userData?.data ?? storedUser;
+  const subscription =
+    userData?.data?.school?.subscription ??
+    storedUser?.school?.subscription ??
+    null;
+  const user = userData?.data
+    ? ({
+        ...userData.data,
+        school: { ...userData.data.school, subscription },
+      } as LoginResponseUserDto)
+    : storedUser;
   const isPermissionsLoading = !userId || isPending || isFetching;
 
   useEffect(() => {
     if (userData?.data) {
-      setValue("user", userData.data);
+      setValue("user", {
+        ...userData.data,
+        school: { ...userData.data.school, subscription },
+      });
     }
-  }, [setValue, userData]);
+  }, [setValue, userData, subscription]);
 
   const handleLogout = () => {
-    Cookies.remove("accessToken", { path: "/" });
+    void revokeSession();
     deleteValue("user");
     setLogoutDialogOpen(false);
     setMenuOpen(false);

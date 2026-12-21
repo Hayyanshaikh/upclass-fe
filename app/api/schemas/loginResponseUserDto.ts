@@ -5,14 +5,20 @@
  * The cats API description
  * OpenAPI spec version: 1.0
  */
+import type { LoginSchoolDto } from './loginSchoolDto';
 import type { RoleSummaryDto } from './roleSummaryDto';
 
 export interface LoginResponseUserDto {
   id: string;
   name: string;
   email: string;
+  /** @nullable */
+  phone?: string | null;
+  /** @nullable */
+  imageUrl?: string | null;
   roleId?: string;
   role?: RoleSummaryDto;
   isActive: boolean;
   isSystem: boolean;
+  school?: LoginSchoolDto;
 }
