@@ -6,7 +6,8 @@
  * OpenAPI spec version: 1.0
  */
 
-/**
- * @nullable
- */
-export type CreateWorkEntrySubjectDtoChapter = string | null;
+export type SchoolsControllerListBlueprints200Item = {
+  key?: string;
+  name?: string;
+  description?: string;
+};

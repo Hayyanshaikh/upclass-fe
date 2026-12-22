@@ -161,7 +161,7 @@ export default function MobileClassForm({
       status: values.status,
       sections: sections.map((section) => ({
         sectionId: section.sectionId,
-        teacherId: section.teacherId,
+        teacherId: section.teacherId ?? undefined,
         room: section.room?.trim() || undefined,
         capacity:
           section.capacity === "" || section.capacity == null
@@ -253,7 +253,9 @@ export default function MobileClassForm({
                   {sections.map((section, index) => {
                     const sectionName =
                       sectionNames[section.sectionId] ?? "Section";
-                    const teacherName = teacherNames[section.teacherId];
+                    const teacherName = section.teacherId
+                      ? teacherNames[section.teacherId]
+                      : undefined;
                     const capacity =
                       section.capacity === "" || section.capacity == null
                         ? undefined

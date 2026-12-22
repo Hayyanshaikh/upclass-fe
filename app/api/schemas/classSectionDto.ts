@@ -11,7 +11,8 @@ export interface ClassSectionDto {
   id: string;
   sectionId: string;
   section: SectionDto;
-  teacherId: string;
+  /** @nullable */
+  teacherId: string | null;
   /** @nullable */
   room: string | null;
   /** @nullable */

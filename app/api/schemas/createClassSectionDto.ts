@@ -8,7 +8,7 @@
 
 export interface CreateClassSectionDto {
   sectionId: string;
-  teacherId: string;
+  teacherId?: string;
   /** @nullable */
   room?: string | null;
   /** @minimum 1 */

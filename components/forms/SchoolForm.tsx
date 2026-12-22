@@ -5,33 +5,80 @@ import { Form } from "antd";
 import { isAxiosError } from "axios";
 import { useRouter } from "next/navigation";
 import { LuSave, LuX } from "react-icons/lu";
+import dayjs, { type Dayjs } from "dayjs";
 import Input from "@/components/ui/Input";
 import SectionCard from "@/components/ui/SectionCard";
 import Button from "@/components/ui/Button";
 import PageHeader from "@/components/shared/PageHeader";
 import ErrorDialog from "@/components/shared/ErrorDialog";
 import SuccessDialog from "@/components/shared/SuccessDialog";
+import Dialog from "@/components/ui/Dialog";
+import TimePicker from "@/components/ui/TimePicker";
+import MultiSelect from "@/components/ui/MultiSelect";
 import {
   useSchoolsControllerCreate,
   useSchoolsControllerFindAll,
   useSchoolsControllerUpdate,
 } from "@/app/api/endpoints";
-import type { CreateSchoolDto, UpdateSchoolDto } from "@/app/api/schemas";
-import type { SchoolFormProps, SchoolFormValues } from "@/types/school";
+import type {
+  CreateSchoolDto,
+  CreateSchoolSetupDto,
+  UpdateSchoolDto,
+} from "@/app/api/schemas";
+import type { SchoolFormProps, SchoolFormValues, SchoolSetupValues } from "@/types/school";
 import Select from "../ui/Select";
+import { DAYS_OPTIONS } from "@/constants/settings";
 
 const statusOptions = ["Active", "Inactive"].map((value) => ({
   label: value,
   value,
 }));
 
+type BaseSchoolData = {
+  name?: string;
+  email?: string;
+  phone?: string;
+  address?: string | null;
+  isActive?: boolean;
+  adminPassword?: string;
+};
+
+function toSetupPayload(values: SchoolSetupValues): CreateSchoolSetupDto {
+  const classes = values.classes
+    ?.split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+  const sections = values.sections
+    ?.split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+  const payload: CreateSchoolSetupDto = {};
+
+  if (classes?.length) payload.classes = classes;
+  if (sections?.length) payload.sections = sections;
+  if (values.openingTime) {
+    payload.openingTime = (values.openingTime as Dayjs).format("HH:mm");
+  }
+  if (values.closingTime) {
+    payload.closingTime = (values.closingTime as Dayjs).format("HH:mm");
+  }
+  if (values.workingDays?.length) payload.workingDays = values.workingDays;
+
+  return Object.keys(payload).length ? payload : ({} as CreateSchoolSetupDto);
+}
+
 export default function SchoolForm({ school }: SchoolFormProps) {
   const router = useRouter();
   const [form] = Form.useForm<SchoolFormValues>();
+  const [setupForm] = Form.useForm<SchoolSetupValues>();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
   const [successRedirect, setSuccessRedirect] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [setupOpen, setSetupOpen] = useState(false);
+  const [pendingBase, setPendingBase] = useState<BaseSchoolData | null>(null);
+
   const { mutateAsync: createSchool, isPending: isCreating } =
     useSchoolsControllerCreate();
   const { mutateAsync: updateSchool, isPending: isUpdating } =
@@ -56,13 +103,13 @@ export default function SchoolForm({ school }: SchoolFormProps) {
     return () => form.resetFields();
   }, [form, school]);
 
-  async function handleSubmit(values: SchoolFormValues) {
+  async function handleBaseSubmit(values: SchoolFormValues) {
     if (isSaving || isPending) return;
 
     setSubmitError(null);
     setSubmitSuccess(null);
 
-    const baseData = {
+    const baseData: BaseSchoolData = {
       name: values.name?.trim(),
       email: values.email?.trim() || undefined,
       phone: values.phone?.trim() || undefined,
@@ -70,44 +117,77 @@ export default function SchoolForm({ school }: SchoolFormProps) {
       isActive: values.status === "Active",
     };
 
-    setIsSaving(true);
-    try {
-      if (school) {
-        const data: UpdateSchoolDto = baseData;
+    if (school) {
+      const data: UpdateSchoolDto = baseData;
+      setIsSaving(true);
+      try {
         await updateSchool({ id: school.id, data });
         await refetch();
         setSubmitSuccess("School updated successfully.");
-      } else {
-        const data: CreateSchoolDto = {
-          ...baseData,
-          email: values.email?.trim() ?? "",
-          phone: values.phone?.trim() ?? "",
-          adminPassword: values.adminPassword ?? "",
-        };
-        const response = await createSchool({ data });
-        setSuccessRedirect(
-          `/schools/edit/${encodeURIComponent(response.data.id)}`,
-        );
-        setSubmitSuccess("School added successfully.");
+      } catch (error) {
+        setSubmitError(extractError(error, "update"));
+      } finally {
+        setIsSaving(false);
       }
-    } catch (error) {
-      const body = isAxiosError(error)
-        ? (error.response?.data as
-            | { message?: string; data?: { errors?: string[] } }
-            | undefined)
-        : undefined;
+      return;
+    }
 
-      const message =
-        body?.data?.errors?.[0] ??
-        body?.message ??
-        (error instanceof Error ? error.message : undefined);
+    // Create mode: hold base data, then open the setup dialog.
+    setPendingBase({ ...baseData, adminPassword: values.adminPassword });
+    setSetupOpen(true);
+  }
 
-      setSubmitError(
-        message ?? `Unable to ${school ? "update" : "add"} school.`,
+  async function handleSetupConfirm() {
+    let setupValues: SchoolSetupValues;
+    try {
+      setupValues = await setupForm.validateFields();
+    } catch {
+      return;
+    }
+
+    const base = pendingBase;
+    if (!base) return;
+
+    const setupPayload = toSetupPayload(setupValues);
+
+    const data: CreateSchoolDto = {
+      name: base.name ?? "",
+      email: base.email ?? "",
+      phone: base.phone ?? "",
+      address: base.address ?? null,
+      isActive: base.isActive,
+      adminPassword: base.adminPassword ?? "",
+      ...(Object.keys(setupPayload).length ? { setup: setupPayload } : {}),
+    };
+
+    setIsSaving(true);
+    try {
+      const response = await createSchool({ data });
+      setSetupOpen(false);
+      setSuccessRedirect(
+        `/schools/edit/${encodeURIComponent(response.data.id)}`,
       );
+      setSubmitSuccess("School added successfully.");
+    } catch (error) {
+      setSubmitError(extractError(error, "add"));
     } finally {
       setIsSaving(false);
     }
+  }
+
+  function extractError(error: unknown, action: "add" | "update") {
+    const body = isAxiosError(error)
+      ? (error.response?.data as
+          | { message?: string; data?: { errors?: string[] } }
+          | undefined)
+      : undefined;
+
+    const message =
+      body?.data?.errors?.[0] ??
+      body?.message ??
+      (error instanceof Error ? error.message : undefined);
+
+    return message ?? `Unable to ${action} school.`;
   }
 
   function closeSuccessDialog() {
@@ -178,7 +258,7 @@ export default function SchoolForm({ school }: SchoolFormProps) {
               }
             : { status: "Active" }
         }
-        onFinish={(values) => void handleSubmit(values)}
+        onFinish={(values) => void handleBaseSubmit(values)}
         onValuesChange={() => {
           setSubmitError(null);
           setSubmitSuccess(null);
@@ -243,43 +323,67 @@ export default function SchoolForm({ school }: SchoolFormProps) {
         {!school && (
           <SectionCard title="Admin account" autoHeight>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {school && (
+              <div className="col-span-2">
                 <Input
                   name="adminPassword"
                   label="Admin password"
-                  placeholder="Leave blank to keep current password"
+                  placeholder="Enter admin password"
                   type="password"
+                  isRequird
                   rules={[
+                    { required: true, message: "Enter an admin password." },
                     {
-                      pattern: /^(.{6,}|)$/,
-                      message: "Enter at least 6 characters or leave blank.",
+                      min: 6,
+                      message: "Password must be at least 6 characters.",
                     },
                   ]}
                 />
-              )}
-
-              {!school && (
-                <div className="col-span-2">
-                  <Input
-                    name="adminPassword"
-                    label="Admin password"
-                    placeholder="Enter admin password"
-                    type="password"
-                    isRequird
-                    rules={[
-                      { required: true, message: "Enter an admin password." },
-                      {
-                        min: 6,
-                        message: "Password must be at least 6 characters.",
-                      },
-                    ]}
-                  />
-                </div>
-              )}
+              </div>
             </div>
           </SectionCard>
         )}
       </Form>
+
+      {!school && (
+        <Dialog
+          open={setupOpen}
+          title="Set up school structure"
+          okText="Create school"
+          confirmLoading={isSaving}
+          onConfirm={handleSetupConfirm}
+          onClose={() => {
+            if (!isSaving) setSetupOpen(false);
+          }}
+          width={640}
+        >
+          <p className="mb-4 text-sm text-gray">
+            These details will be seeded into the new school so the admin does
+            not have to set them up manually. Leave any field blank to use
+            sensible defaults.
+          </p>
+          <Form form={setupForm} layout="vertical" className="space-y-4!">
+            <Input
+              name="classes"
+              label="Classes (comma separated)"
+              placeholder="e.g. Nursery, KG, 1, 2, 3"
+            />
+            <Input
+              name="sections"
+              label="Sections (comma separated)"
+              placeholder="e.g. A, B, C"
+            />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <TimePicker name="openingTime" label="Opening time" />
+              <TimePicker name="closingTime" label="Closing time" />
+            </div>
+            <MultiSelect
+              name="workingDays"
+              label="Working days"
+              options={DAYS_OPTIONS}
+            />
+          </Form>
+        </Dialog>
+      )}
     </div>
   );
 }

@@ -15,7 +15,7 @@ export type SchoolClass = {
 
 export type ClassSectionFormValues = {
   sectionId: string;
-  teacherId: string;
+  teacherId: string | null;
   room?: string;
   capacity?: string | number;
 };

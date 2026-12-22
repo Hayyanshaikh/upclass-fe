@@ -12,7 +12,9 @@ export const classManipulator = (
       sectionId: section.sectionId,
       section: section.section.name,
       teacherId: section.teacherId,
-      teacherName: teacherNames[section.teacherId] ?? "Teacher unavailable",
+      teacherName: section.teacherId
+        ? teacherNames[section.teacherId] ?? "Teacher unavailable"
+        : "Unassigned",
       room: section.room,
       capacity: section.capacity,
     }));
