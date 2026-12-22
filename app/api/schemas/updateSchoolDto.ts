@@ -5,6 +5,7 @@
  * The cats API description
  * OpenAPI spec version: 1.0
  */
+import type { CreateSchoolSetupDto } from './createSchoolSetupDto';
 import type { UpdateSchoolDtoDateFormat } from './updateSchoolDtoDateFormat';
 import type { UpdateSchoolDtoEducationSystem } from './updateSchoolDtoEducationSystem';
 import type { UpdateSchoolDtoSchoolType } from './updateSchoolDtoSchoolType';
@@ -17,6 +18,7 @@ export interface UpdateSchoolDto {
   address?: string | null;
   isActive?: boolean;
   adminPassword?: string;
+  setup?: CreateSchoolSetupDto;
   /** @nullable */
   logo?: string | null;
   /** @nullable */

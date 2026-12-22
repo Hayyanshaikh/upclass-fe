@@ -5,9 +5,6 @@
  * The cats API description
  * OpenAPI spec version: 1.0
  */
-import type { CreateWorkEntrySubjectDtoBookPage } from './createWorkEntrySubjectDtoBookPage';
-import type { CreateWorkEntrySubjectDtoChapter } from './createWorkEntrySubjectDtoChapter';
-import type { CreateWorkEntrySubjectDtoExercise } from './createWorkEntrySubjectDtoExercise';
 import type { WorkEntryAttachmentInputDto } from './workEntryAttachmentInputDto';
 
 export interface CreateWorkEntrySubjectDto {
@@ -19,12 +16,12 @@ export interface CreateWorkEntrySubjectDto {
   /** Required before publishing */
   title?: string;
   /** @nullable */
-  chapter?: CreateWorkEntrySubjectDtoChapter;
+  chapter?: string | null;
   /** Required before publishing */
   description?: string;
   /** @nullable */
-  bookPage?: CreateWorkEntrySubjectDtoBookPage;
+  bookPage?: string | null;
   /** @nullable */
-  exercise?: CreateWorkEntrySubjectDtoExercise;
+  exercise?: string | null;
   attachments?: WorkEntryAttachmentInputDto[];
 }

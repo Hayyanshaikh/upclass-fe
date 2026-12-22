@@ -94,7 +94,7 @@ export default function ClassForm({ schoolClass, onSaved }: ClassFormProps) {
       status: values.status,
       sections: values.sections.map((section) => ({
         sectionId: section.sectionId,
-        teacherId: section.teacherId,
+        teacherId: section.teacherId ?? undefined,
         room: section.room?.trim() || undefined,
         capacity:
           section.capacity === "" || section.capacity == null

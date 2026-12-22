@@ -20,7 +20,7 @@ export type ClassSectionRecord = {
   id: string;
   sectionId: string;
   section: string;
-  teacherId: string;
+  teacherId: string | null;
   teacherName: string;
   room: string | null;
   capacity: number | null;

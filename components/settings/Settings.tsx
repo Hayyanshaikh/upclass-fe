@@ -140,20 +140,6 @@ export default function Settings() {
         />
       ),
     },
-    // {
-    //   key: "fees",
-    //   label: "Fee heads",
-    //   children: (
-    //     <FeeHeadsTab registerTab={registerTab} schoolId={schoolId} />
-    //   ),
-    // },
-    // {
-    //   key: "users",
-    //   label: "Roles & users",
-    //   children: (
-    //     <RolesUsersTab registerTab={registerTab} schoolId={schoolId} />
-    //   ),
-    // },
     {
       key: "notifications",
       label: "Notifications",
